@@ -113,7 +113,7 @@ async function start() {
   let tooltipIndex = null;
   let layout = "compare";
   let frame = 0;
-  const selections = ["unemployment", "food_insecurity"].map((variable) => ({
+  const selections = ["employment", "fuel"].map((variable) => ({
     variable, mode: "level", bandwidth: 20, start: 2020, year: 2023,
   }));
 
