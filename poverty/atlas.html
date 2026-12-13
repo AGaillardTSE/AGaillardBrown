@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Comparez les indicateurs locaux à l’échelle des bassins de vie français.">
+  <meta name="theme-color" content="#0b1020">
+  <title>Atlas Extreme Poverty in Wealthy Nations: Evidence from France</title>
+  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261213-4">
+  <script type="module" src="./atlas-assets/atlas.mjs?v=20261213-3"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="mast-inner">
+      <h1 class="wordmark" lang="en">
+        <span class="atlas-label">Atlas</span>
+        <span>Extreme Poverty in Wealthy Nations: Evidence from France</span>
+      </h1>
+      <nav class="pdf-links" aria-label="Télécharger les cartes originales" data-aria="downloads">
+        <strong data-text="pdfTitle">Cartes originales (PDF)</strong>
+        <div class="pdf-periods">
+          <a href="./atlas-assets/cartes/bva_levels_2023_all_indicators.pdf" download data-text="pdfLevels">Niveaux 2023</a>
+          <a href="./atlas-assets/cartes/bva_changes_2020_2023_all_indicators.pdf" download data-text="pdfChange20">Évolutions 2020–2023</a>
+          <a href="./atlas-assets/cartes/bva_changes_2018_2023_all_indicators.pdf" download data-text="pdfChange18">Évolutions 2018–2023</a>
+        </div>
+      </nav>
+      <div class="language-switch" role="group" aria-label="Choisir la langue" data-aria="language">
+        <button type="button" data-locale="fr" lang="fr" aria-pressed="true">FR</button>
+        <button type="button" data-locale="en" lang="en" aria-pressed="false">EN</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <p id="load-status" data-text="loading" class="load-status" role="status">Chargement des cartes et des indicateurs…</p>
+    <div id="atlas" hidden>
+      <section class="selectors" aria-label="Indicateurs et périodes" data-aria="selectors">
+        <div class="selector selector-a" role="group" aria-labelledby="map-a-name">
+          <div class="selector-top">
+            <div class="selector-title"><span class="key key-a" aria-hidden="true">A</span><span id="map-a-name" data-text="mapA">Carte A</span></div>
+            <label><span class="indicator-select"><span id="selected-a" aria-hidden="true"></span><select id="var-a" aria-label="Indicateur de la carte A" data-aria="indicatorA"></select></span></label>
+          </div>
+          <div class="series-controls">
+            <label><span data-text="period">Période</span><select id="period-a" data-aria="periodA"></select></label>
+            <label id="start-wrap-a" hidden><span data-text="startYear">Début</span><select id="start-a" data-aria="startA"></select></label>
+            <label><span id="year-label-a">Année</span><select id="year-a" data-aria="yearA"></select></label>
+            <label id="bandwidth-wrap-a" hidden><span data-text="bandwidth">Kernel</span><select id="bandwidth-a" data-aria="bandwidthA"></select></label>
+          </div>
+        </div>
+        <button class="swap subtle" id="swap" type="button" aria-label="Inverser les cartes A et B" title="Inverser les cartes A et B" data-aria="swapMaps" data-title="swapMaps"><span aria-hidden="true">⇄</span><span data-text="swap">Inverser</span></button>
+        <div class="selector selector-b" role="group" aria-labelledby="map-b-name">
+          <div class="selector-top">
+            <div class="selector-title"><span class="key key-b" aria-hidden="true">B</span><span id="map-b-name" data-text="mapB">Carte B</span></div>
+            <label><span class="indicator-select"><span id="selected-b" aria-hidden="true"></span><select id="var-b" aria-label="Indicateur de la carte B" data-aria="indicatorB"></select></span></label>
+          </div>
+          <div class="series-controls">
+            <label><span data-text="period">Période</span><select id="period-b" data-aria="periodB"></select></label>
+            <label id="start-wrap-b" hidden><span data-text="startYear">Début</span><select id="start-b" data-aria="startB"></select></label>
+            <label><span id="year-label-b">Année</span><select id="year-b" data-aria="yearB"></select></label>
+            <label id="bandwidth-wrap-b" hidden><span data-text="bandwidth">Kernel</span><select id="bandwidth-b" data-aria="bandwidthB"></select></label>
+          </div>
+        </div>
+      </section>
+      <div class="dashboard split" id="dashboard">
+        <section class="panel maps-panel" aria-labelledby="maps-title">
+          <header class="panel-header">
+            <h2 id="maps-title" data-text="maps">Cartes</h2>
+            <div class="map-actions">
+              <div class="toggle" role="group" aria-label="Disposition des cartes" data-aria="views">
+                <button type="button" id="compare" data-text="compare" aria-pressed="true">Côte à côte</button>
+                <button type="button" id="overlay" data-text="overlay" aria-pressed="false">Superposition</button>
+              </div>
+              <label class="correlation-switch">
+                <input type="checkbox" role="switch" id="correlation-toggle" aria-controls="chart-panel" checked>
+                <span class="switch-track" aria-hidden="true"></span>
+                <span data-text="correlation">Corrélation</span>
+              </label>
+            </div>
+          </header>
+          <div class="maps" id="maps">
+            <figure class="map-figure">
+              <figcaption><span class="key key-a">A</span><span id="label-a"></span></figcaption>
+              <div class="scale" id="legend-a"></div>
+              <div class="map-canvas" id="map-a-wrap">
+                <canvas class="map-base" id="map-a" role="img"></canvas>
+                <canvas class="map-focus" id="focus-a" aria-hidden="true"></canvas>
+              </div>
+            </figure>
+            <figure class="map-figure">
+              <figcaption><span class="key key-b">B</span><span id="label-b"></span></figcaption>
+              <div class="scale" id="legend-b"></div>
+              <div class="map-canvas" id="map-b-wrap">
+                <canvas class="map-base" id="map-b" role="img"></canvas>
+                <canvas class="map-focus" id="focus-b" aria-hidden="true"></canvas>
+              </div>
+            </figure>
+          </div>
+          <div class="overlay-view" id="overlay-view" hidden>
+            <div class="overlay-controls">
+              <div class="blend">
+                <label for="opacity" data-text="opacity">Opacité de la carte B</label>
+                <input id="opacity" type="range" min="0" max="100" value="50" step="1">
+                <output id="opacity-value" for="opacity">50 %</output>
+              </div>
+              <label class="correlation-switch">
+                <input type="checkbox" role="switch" id="hatch-b" aria-controls="map-overlay overlay-legend-b">
+                <span class="switch-track" aria-hidden="true"></span>
+                <span data-text="hatchB">Hachurer la carte B</span>
+              </label>
+            </div>
+            <div class="overlay-legends">
+              <div class="scale" id="overlay-legend-a"></div>
+              <div class="scale" id="overlay-legend-b"></div>
+            </div>
+            <div class="map-canvas overlay-canvas" id="map-overlay-wrap">
+              <canvas class="map-base" id="map-overlay" role="img" aria-label="Cartes A et B superposées"></canvas>
+              <canvas class="map-focus" id="focus-overlay" aria-hidden="true"></canvas>
+            </div>
+          </div>
+          <div id="map-tooltip" class="map-tooltip" aria-hidden="true" hidden>
+            <strong id="area-name"></strong>
+            <div class="tooltip-row"><span class="key key-a">A</span> <span id="area-a"></span></div>
+            <div class="tooltip-row"><span class="key key-b">B</span> <span id="area-b"></span></div>
+          </div>
+          <div class="map-note">
+            <span class="missing-key" aria-hidden="true"></span>
+            <span id="missing-b-hatch" class="missing-key hatched" aria-hidden="true" hidden></span>
+            <span data-text="missing">Donnée manquante</span>
+          </div>
+          <footer class="map-footnote" aria-labelledby="sources-title">
+            <h3 id="sources-title" data-text="notes">Données et méthode</h3>
+            <p id="source-a"></p>
+            <p id="source-b"></p>
+            <p id="kernel-note" data-text="kernelNote" hidden>Le kernel est dessiné à l’échelle de la carte principale. Le pointillé marque la bande passante sélectionnée. Le dégradé représente le poids jusqu’à 60 km.</p>
+            <p data-text="boundaryNote">Contours des 1 702 bassins de vie du fond cartographique de l’étude. Les valeurs proviennent des cartes originales et sont agrégées par bassin. L’encart Paris agrandit la petite couronne.</p>
+            <p data-text="housingNote">La précarité résidentielle inclut le sans-abrisme et rapporte les cas renseignés aux foyers fiscaux locaux. La part de dossiers sans statut est de 13,2 % en 2018, 10,3 % en 2020 et 4,6 % en 2023.</p>
+          </footer>
+        </section>
+        <section class="panel chart-panel" id="chart-panel" aria-labelledby="chart-title">
+          <header class="panel-header">
+            <h2 id="chart-title" data-text="correlation">Corrélation</h2>
+            <span class="common-count" id="common-count"></span>
+          </header>
+          <div class="chart-controls">
+            <label class="correlation-switch population-switch">
+              <input type="checkbox" role="switch" id="population-weighting" aria-controls="scatter">
+              <span class="switch-track" aria-hidden="true"></span>
+              <span data-text="populationWeighting">Pondérer par la population</span>
+            </label>
+            <label class="correlation-switch">
+              <input type="checkbox" role="switch" id="log-both" aria-controls="scatter" aria-describedby="log-status" data-aria="logBothAria">
+              <span class="switch-track" aria-hidden="true"></span>
+              <span data-text="logBoth">Log des deux axes</span>
+            </label>
+          </div>
+          <p class="small chart-note" id="log-status" role="status" hidden></p>
+          <div class="chart-body">
+            <div class="chart-visualization">
+              <div class="chart-label label-y"><span class="key key-b">B</span><span id="chart-y"></span></div>
+              <div class="scatter-frame"><canvas id="scatter" role="img"></canvas></div>
+              <div class="chart-label label-x"><span class="key key-a">A</span><span id="chart-x"></span></div>
+              <p class="small chart-note" id="chart-note"></p>
+            </div>
+            <div class="chart-inspector">
+              <div class="area-finder">
+                <label for="area-search" data-text="search">Rechercher un bassin</label>
+                <div class="search-row">
+                  <input type="search" id="area-search" list="area-list" placeholder="Nom ou code du bassin" data-placeholder="searchPlaceholder" autocomplete="off">
+                  <datalist id="area-list"></datalist>
+                  <button id="clear" data-text="clear" class="subtle" type="button" disabled>Effacer</button>
+                </div>
+              </div>
+              <p class="small" id="area-status" role="status" hidden></p>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,196 @@
+const ranking = [0, .08, .17, .26, .35, .44, .53, .62, .71, .80, .89, .96, 1];
+const missingColor = "#cbd1dc";
+const declines = ["#285a9f", "#4f7fba", "#8ab3dc", "#c6d9ed", "#e8f0f7"];
+const increases = ["#fde8e0", "#f7c2ad", "#ef8b7b", "#d95270", "#bd2357"];
+const orderedYears = (record) => Object.keys(record).map(Number).sort((a, b) => a - b);
+
+function binsBetween(values, bins) {
+  const frequencies = new Map();
+  for (const value of values) frequencies.set(value, (frequencies.get(value) ?? 0) + 1);
+  const unique = [...frequencies.keys()].sort((a, b) => a - b);
+  const cuts = Math.min(bins - 1, unique.length - 1);
+  if (cuts < 1) return [];
+  let running = 0;
+  const cumulative = unique.map((value) => (running += frequencies.get(value)) / values.length);
+  const breaks = [];
+  let previous = -1;
+  for (let cut = 1; cut <= cuts; cut += 1) {
+    const pos = cut * (ranking.length - 1) / (cuts + 1);
+    const lo = Math.floor(pos);
+    const target = ranking[lo] + (pos - lo) * (ranking[lo + 1] - ranking[lo]);
+    let best = previous + 1;
+    for (let candidate = best + 1; candidate <= unique.length - 2 - (cuts - cut); candidate += 1) {
+      if (Math.abs(cumulative[candidate] - target) < Math.abs(cumulative[best] - target)) best = candidate;
+    }
+    breaks.push(unique[best] + (unique[best + 1] - unique[best]) / 2);
+    previous = best;
+  }
+  return breaks;
+}
+
+function ramp(palette, count) {
+  return Array.from({ length: count }, (_, index) => {
+    const pos = (count === 1 ? .5 : index / (count - 1)) * (palette.length - 1);
+    const lo = Math.floor(pos);
+    const start = palette[lo];
+    const end = palette[Math.min(lo + 1, palette.length - 1)];
+    const rgb = [1, 3, 5].map((offset) => {
+      const a = parseInt(start.slice(offset, offset + 2), 16);
+      const b = parseInt(end.slice(offset, offset + 2), 16);
+      return Math.round(a + (pos - lo) * (b - a)).toString(16).padStart(2, "0");
+    });
+    return `#${rgb.join("")}`;
+  });
+}
+
+export function annualLegend(values, change, palette, language) {
+  const observed = values.filter(Number.isFinite);
+  const digits = (numbers) => {
+    for (let precision = 3; precision <= 16; precision += 1) {
+      const formatter = new Intl.NumberFormat(language, { maximumSignificantDigits: precision });
+      const labels = numbers.map((number) => formatter.format(number));
+      if (new Set(labels).size === numbers.length) return labels;
+    }
+    return numbers.map(String);
+  };
+  const count = observed.length;
+  if (!count) return { breaks: [], colors: [], labels: [], count, missingColor };
+  const min = change ? Math.min(...observed) : Math.min(0, ...observed);
+  const max = Math.max(...observed);
+  if (min === max) {
+    const label = new Intl.NumberFormat(language, { maximumSignificantDigits: 4 }).format(min);
+    return { breaks: [], colors: [palette[Math.floor(palette.length / 2)]],
+      labels: [label, label], count, missingColor };
+  }
+  let breaks;
+  let colors;
+  const negative = observed.filter((value) => value < 0);
+  const positive = observed.filter((value) => value >= 0);
+  if (change && negative.length && positive.length) {
+    const leftCount = Math.min(8, Math.max(4, Math.round(12 * negative.length / count)));
+    const left = binsBetween(negative, leftCount);
+    const right = binsBetween(positive, 12 - leftCount);
+    // A midpoint between the last negative and first nonnegative separates the two filled classes.
+    breaks = [...left, (Math.max(...negative) + Math.min(...positive)) / 2, ...right];
+    colors = [...ramp(declines, left.length + 1), ...ramp(increases, right.length + 1)];
+  } else {
+    breaks = binsBetween(observed, 12);
+    colors = ramp(change ? (negative.length ? declines : increases) : palette, breaks.length + 1);
+  }
+  return { breaks, colors, labels: digits([min, ...breaks, max]), count, missingColor };
+}
+
+function comparisonValues(entry) {
+  return entry.comparisonValues ?? entry.values;
+}
+
+function changeValue(before, after, method) {
+  if (!Number.isFinite(before) || !Number.isFinite(after)) return null;
+  if (method === "difference") return after - before;
+  if (method === "percent" && before > 0) return 100 * (after / before - 1);
+  if (method === "log" && before > 0 && after > 0) return 100 * (Math.log(after) - Math.log(before));
+  return null;
+}
+
+const referenceYears = { change2020: 2020, change2018: 2018 };
+
+export function createSeriesCatalog(data, legends, ...parts) {
+  const reference = data.series;
+  const variables = new Map(data.variables.map((variable) => [variable.id, variable]));
+  const ids = data.areas.map(({ id }) => id);
+  const annual = {};
+  for (const part of parts) {
+    if (part.areas.length !== ids.length || part.areas.some((id, i) => id !== ids[i])) {
+      throw new Error("Les séries annuelles ne correspondent pas au fond de carte.");
+    }
+    for (const [variable, bands] of Object.entries(part.series)) {
+      if (!variables.has(variable) || annual[variable]) throw new Error(`Indicateur en double ou inconnu : ${variable}`);
+      annual[variable] = bands;
+      for (const band of Object.values(bands)) {
+        if (!["percent", "difference", "log"].includes(band.change)) throw new Error(`Évolution inconnue : ${variable}`);
+        for (const entry of Object.values(band.years)) {
+          for (const values of [entry.values, comparisonValues(entry)]) {
+            if (values.length !== ids.length || values.some((value) => value !== null && !Number.isFinite(value))) {
+              throw new Error(`Série annuelle invalide : ${variable}`);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  function bandwidths(id) {
+    const widths = Object.keys(annual[id] ?? {}).map(Number);
+    const original = reference.level2023[id].kernel ? 20 : 0;
+    return [...new Set([...widths, original])].sort((a, b) => a - b);
+  }
+
+  function published(id, bandwidth, period) {
+    const entry = reference[period][id];
+    const actual = entry.kernel ? 20 : 0;
+    if (actual !== bandwidth || !legends[period][id].count) return null;
+    return { ...entry, bandwidth, legend: legends[period][id], published: true };
+  }
+
+  function levelYears(id, bandwidth) {
+    const years = annual[id]?.[bandwidth]?.years ?? {};
+    const available = orderedYears(years).filter((year) => years[year].values.some(Number.isFinite));
+    if (published(id, bandwidth, "level2023") && !available.includes(2023)) available.push(2023);
+    return available.sort((a, b) => a - b);
+  }
+
+  function yearPairs(id, bandwidth) {
+    const band = annual[id]?.[bandwidth];
+    const years = band ? orderedYears(band.years) : [];
+    const pairs = new Map();
+    for (const from of years) {
+      for (const to of years) {
+        if (to <= from) continue;
+        const start = band.years[from];
+        const end = band.years[to];
+        if ((start.group ?? "") !== (end.group ?? "")) continue;
+        const a = comparisonValues(start);
+        const b = comparisonValues(end);
+        if (!a.some((value, i) => Number.isFinite(changeValue(value, b[i], band.change)))) continue;
+        if (!pairs.has(from)) pairs.set(from, []);
+        pairs.get(from).push(to);
+      }
+    }
+    for (const [period, from] of Object.entries(referenceYears)) {
+      if (!published(id, bandwidth, period)) continue;
+      const ends = pairs.get(from) ?? [];
+      if (!ends.includes(2023)) ends.push(2023);
+      pairs.set(from, ends.sort((a, b) => a - b));
+    }
+    return pairs;
+  }
+
+  function get(id, bandwidth, mode, from, to) {
+    const band = annual[id]?.[bandwidth];
+    const end = band?.years[to];
+    const original = reference.level2023[id];
+    const baseUnit = end?.unit ?? original.baseUnit;
+    if (mode === "level") {
+      const saved = to === 2023 ? published(id, bandwidth, "level2023") : null;
+      if (saved) return { ...saved, source: end?.source ?? saved.source };
+      return { values: end.values, unit: baseUnit, baseUnit, unitEn: end.unitEn, bandwidth, source: end.source };
+    }
+    const period = to === 2023 && Object.keys(referenceYears).find((key) => referenceYears[key] === from);
+    const saved = period ? published(id, bandwidth, period) : null;
+    if (saved) return saved;
+    const start = band.years[from];
+    const before = comparisonValues(start);
+    const after = comparisonValues(end);
+    const values = before.map((value, index) => changeValue(value, after[index], band.change));
+    const unit = band.change === "percent" ? "%" : band.change === "log" ? "points logarithmiques" :
+      baseUnit.startsWith("%") ? "points de pourcentage" : baseUnit;
+    return {
+      values, unit, unitEn: unit === baseUnit ? end.unitEn : undefined,
+      baseUnit: band.comparisonUnit ?? baseUnit,
+      baseUnitEn: band.comparisonUnit ? band.comparisonUnitEn : end.unitEn,
+      bandwidth, source: band.changeSource ?? end.source,
+    };
+  }
+
+  return { bandwidths, levelYears, yearPairs, get };
+}
