@@ -1,6 +1,6 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
 import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-3";
-import { interfaceText, departmentText } from "./interface.mjs?v=20261214-12";
+import { interfaceText, departmentText } from "./interface.mjs?v=20261214-13";
 import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261214-7";
 
 const element = (id) => document.getElementById(id);
@@ -370,7 +370,12 @@ async function start() {
       drawLegend(element(`legend-${key}`), scale);
       drawLegend(element(`overlay-legend-${key}`), scale, legendUnit, `${key.toUpperCase()} · ${mapLabel}`);
 
-      return { ...entry, axisLabel, scale };
+      const years = change ? `${state.start}-${state.year}` : state.year;
+      const geography = departmentView ? "department" : "bva";
+      const width = entry.bandwidth ? `-${entry.bandwidth}km` : "";
+      const pdfName = `map-${state.variable}-${geography}-${years}${width}.pdf`;
+      const pdfSubtitle = `${periodLabel} · ${departmentView ? copy.geographyDepartments : "BVA"}`;
+      return { ...entry, axisLabel, pdfName, pdfSubtitle, scale, language };
     });
     selection = next;
     hatchedLayer = null;
@@ -613,6 +618,37 @@ async function start() {
   mapViews.forEach((view) => inspect(view.canvas, (event) => mapIndex(event, view), true));
   inspect(scatter, pointIndex);
   window.addEventListener("scroll", hideTooltip, { passive: true });
+  const pdfButtons = [...document.querySelectorAll("[data-map-pdf]")];
+  const pdfStatus = element("map-pdf-status");
+  for (const button of pdfButtons) {
+    button.addEventListener("click", async () => {
+      const entry = selection[Number(button.dataset.mapPdf)];
+      if (!entry) return;
+      for (const control of pdfButtons) control.disabled = true;
+      pdfStatus.hidden = false;
+      pdfStatus.textContent = text().mapPdfPreparing;
+      try {
+        const { createMapPdf } = await import("./map-pdf.mjs?v=20261214-13");
+        const bytes = await createMapPdf({ areas, outlines, map, values: entry.values, scale: entry.scale,
+          title: entry.axisLabel, subtitle: entry.pdfSubtitle, bandwidth: entry.bandwidth, language: entry.language });
+        const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = entry.pdfName;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+        pdfStatus.hidden = true;
+        pdfStatus.textContent = "";
+      } catch (error) {
+        console.error(error);
+        pdfStatus.textContent = text().mapPdfError;
+      } finally {
+        for (const control of pdfButtons) control.disabled = false;
+      }
+    });
+  }
   for (const mode of ["compare", "overlay"]) {
     element(mode).addEventListener("click", () => chooseLayout(mode));
   }
