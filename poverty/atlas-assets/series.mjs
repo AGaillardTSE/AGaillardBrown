@@ -1,5 +1,6 @@
 const ranking = [0, .08, .17, .26, .35, .44, .53, .62, .71, .80, .89, .96, 1];
 const missingColor = "#cbd1dc";
+const levels = ["#f7e6d7", "#f3b58d", "#ed756f", "#b63a70", "#3a1748"];
 const declines = ["#285a9f", "#4f7fba", "#8ab3dc", "#c6d9ed", "#e8f0f7"];
 const increases = ["#fde8e0", "#f7c2ad", "#ef8b7b", "#d95270", "#bd2357"];
 const orderedYears = (record) => Object.keys(record).map(Number).sort((a, b) => a - b);
@@ -43,7 +44,7 @@ function ramp(palette, count) {
   });
 }
 
-export function annualLegend(values, change, palette, language) {
+export function annualLegend(values, change, palette = levels, language) {
   const observed = values.filter(Number.isFinite);
   const digits = (numbers) => {
     for (let precision = 3; precision <= 16; precision += 1) {
@@ -127,15 +128,18 @@ export function createSeriesCatalog(data, legends, ...parts) {
 
   function bandwidths(id) {
     const widths = Object.keys(annual[id] ?? {}).map(Number);
-    const original = reference.level2023[id].kernel ? 20 : 0;
-    return [...new Set([...widths, original])].sort((a, b) => a - b);
+    const original = reference.level2023?.[id];
+    if (original) widths.push(original.kernel ? 20 : 0);
+    return [...new Set(widths)].sort((a, b) => a - b);
   }
 
   function published(id, bandwidth, period) {
-    const entry = reference[period][id];
+    const entry = reference[period]?.[id];
+    const legend = legends[period]?.[id];
+    if (!entry || !legend?.count) return null;
     const actual = entry.kernel ? 20 : 0;
-    if (actual !== bandwidth || !legends[period][id].count) return null;
-    return { ...entry, bandwidth, legend: legends[period][id], published: true };
+    if (actual !== bandwidth) return null;
+    return { ...entry, bandwidth, legend, published: true };
   }
 
   function levelYears(id, bandwidth) {
@@ -174,8 +178,8 @@ export function createSeriesCatalog(data, legends, ...parts) {
   function get(id, bandwidth, mode, from, to) {
     const band = annual[id]?.[bandwidth];
     const end = band?.years[to];
-    const original = reference.level2023[id];
-    const baseUnit = end?.unit ?? original.baseUnit;
+    const original = reference.level2023?.[id];
+    const baseUnit = end?.unit ?? original?.baseUnit ?? variables.get(id).baseUnit;
     if (mode === "level") {
       const saved = to === 2023 ? published(id, bandwidth, "level2023") : null;
       if (saved) return { ...saved, source: end?.source ?? saved.source };
@@ -218,10 +222,11 @@ export function createLazySeriesCatalog(data, legends, index, loadPart) {
       const load = Promise.resolve().then(() => loadPart(id)).then((part) => {
         if (Object.keys(part.series).length !== 1 || !part.series[id] ||
           data.periods.some(({ id: periodId }) =>
-            part.reference[periodId]?.[id]?.values.length !== data.areas.length)) {
+            data.series[periodId]?.[id] &&
+              part.reference?.[periodId]?.[id]?.values?.length !== data.areas.length)) {
           throw new Error(`Carte incomplète : ${id}`);
         }
-        return createSeriesCatalog({ ...data, series: part.reference }, legends, part);
+        return createSeriesCatalog({ ...data, series: part.reference ?? {} }, legends, part);
       }).catch((error) => {
         loads.delete(id);
         throw error;

@@ -31,6 +31,7 @@ export const categoryNames = {
   "Prix et revenus": "Prices and income",
   "Logement et hébergement": "Housing and shelter",
   "Aides et précarité": "Benefits and insecurity",
+  "Démographie": "Demographics",
 };
 
 export const periodNames = {
@@ -41,6 +42,12 @@ export const periodNames = {
 
 export const unitNames = {
   "%": "%",
+  "habitants": "residents",
+  "ménages": "households",
+  "foyers fiscaux": "tax households",
+  "% des ménages": "% of households",
+  "% des foyers fiscaux": "% of tax households",
+  "% de la population": "% of residents",
   "offres mensuelles pour 1 000 emplois salariés privés": "monthly offers per 1,000 private salaried jobs",
   "emplois salariés privés pour 1 000 ménages": "private salaried jobs per 1,000 households",
   "€ nets/mois": "net € per month",

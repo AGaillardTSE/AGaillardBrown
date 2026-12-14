@@ -1,7 +1,7 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
-import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs";
-import { interfaceText } from "./interface.mjs?v=20261214-1";
-import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261214-1";
+import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-2";
+import { interfaceText } from "./interface.mjs?v=20261214-2";
+import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261214-2";
 
 const element = (id) => document.getElementById(id);
 let language = new URL(window.location.href).searchParams.get("lang") === "en" ? "en" : "fr";
@@ -61,7 +61,9 @@ function showOpacity() {
 }
 
 async function readData(file) {
-  const response = await fetch(new URL(`./${file}`, import.meta.url));
+  const url = new URL(`./${file}`, import.meta.url);
+  url.search = new URL(import.meta.url).search;
+  const response = await fetch(url);
   if (!response.ok) throw new Error(`Impossible de charger ${file} (${response.status})`);
   return response.json();
 }
@@ -72,9 +74,8 @@ async function start() {
   ].map(readData));
   const { areas, variables, periods, series, map } = data;
   const defaults = ["employment", "fuel"];
-  if (!areas.length || periods.some((period) => variables.some((variable) =>
-    !series[period.id]?.[variable.id] || !legends[period.id]?.[variable.id])) ||
-    variables.some(({ id }) => !seriesIndex[id]) ||
+  if (!areas.length || variables.some(({ id, baseUnit }) => !seriesIndex[id] ||
+    (!baseUnit && periods.some((period) => !series[period.id]?.[id] || !legends[period.id]?.[id]))) ||
     defaults.some((id) => series.level2023[id].values?.length !== areas.length)) {
     throw new Error("Les cartes et les séries ne contiennent pas les mêmes bassins.");
   }
@@ -174,7 +175,8 @@ async function start() {
   }
 
   function indicatorLabel(id) {
-    return language === "en" ? indicatorNames[id] : variablesById.get(id).label;
+    const { label, labelEn } = variablesById.get(id);
+    return language === "en" ? labelEn ?? indicatorNames[id] ?? label : label;
   }
 
   const suggestions = document.createDocumentFragment();
@@ -242,7 +244,8 @@ async function start() {
       state.year = nearestYear(years, state.year);
       setOptions(year, years, String, state.year);
       for (const option of variable.options) {
-        option.text = `${indicatorLabel(option.value)} (${baseUnitLabel(series.level2023[option.value].baseUnit)})`;
+        const metadata = series.level2023[option.value] ?? variablesById.get(option.value);
+        option.text = `${indicatorLabel(option.value)} (${baseUnitLabel(metadata.baseUnit, metadata.baseUnitEn)})`;
       }
       element(`selected-${key}`).textContent = variable.selectedOptions[0].text;
       variable.title = variable.selectedOptions[0].text;
@@ -266,12 +269,11 @@ async function start() {
       const state = requested[index];
       const change = state.mode === "change";
       const periodLabel = change ? copy.changePeriod(state.start, state.year) : copy.levelPeriod(state.year);
-      const palette = legends.level2023[state.variable].colors;
+      const palette = legends.level2023[state.variable]?.colors;
       const scale = pdfScale(entry.legend ?? annualLegend(entry.values, change, palette, language));
       const unit = baseUnitLabel(entry.baseUnit,
         entry.baseUnitEn ?? (entry.unit === entry.baseUnit ? entry.unitEn : null));
       variable.selectedOptions[0].text = `${indicatorLabel(state.variable)} (${unit})`;
-      const label = `${indicatorLabel(state.variable)} · ${periodLabel}`;
       const mapLabel = variable.selectedOptions[0].text;
       element(`selected-${key}`).textContent = mapLabel;
       variable.title = mapLabel;
@@ -283,7 +285,8 @@ async function start() {
       const source = typeof entry.source === "object"
         ? entry.source?.[language]
         : language === "en" ? sourceNames[entry.source] : entry.source;
-      element(`source-${key}`).textContent = [`${key.toUpperCase()} · ${label}.`, entry.published && copy.publishedSeries, source,
+      element(`source-${key}`).textContent = [`${key.toUpperCase()} · ${indicatorLabel(state.variable)}.`,
+        change && `${periodLabel}.`, source,
         entry.bandwidth ? copy.kernelSource(entry.bandwidth) : null].filter(Boolean).join(" ");
       drawLegend(element(`legend-${key}`), scale);
       drawLegend(element(`overlay-legend-${key}`), scale, legendUnit, `${key.toUpperCase()} · ${mapLabel}`);
