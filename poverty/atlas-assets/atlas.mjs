@@ -1,6 +1,6 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
 import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-3";
-import { interfaceText, departmentText } from "./interface.mjs?v=20261214-9";
+import { interfaceText, departmentText } from "./interface.mjs?v=20261214-10";
 import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261214-7";
 
 const element = (id) => document.getElementById(id);
@@ -67,22 +67,6 @@ function applyLanguage() {
     button.setAttribute("aria-pressed", String(button.dataset.locale === language));
   }
   showOpacity();
-}
-
-function updateGeographyLinks(selections) {
-  for (const link of document.querySelectorAll("[data-geography]")) {
-    const url = new URL(window.location.href);
-    const department = link.dataset.geography === "department";
-    if (department) url.searchParams.set("geo", "department");
-    else url.searchParams.delete("geo");
-    url.searchParams.set("lang", language);
-    selections.forEach(({ variable, mode, start, year, bandwidth }, i) => {
-      url.searchParams.set("ab"[i], [variable, mode, start, year, bandwidth].join(","));
-    });
-    link.href = url;
-    if (department === departmentView) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
-  }
 }
 
 function showOpacity() {
@@ -169,6 +153,20 @@ async function start() {
     return { variable, details: selector ? { [selector]: variable } : {},
       mode: mode === "change" ? mode : "level", bandwidth: bandwidth ? Number(bandwidth) : 20,
       start: Number(start) || 2020, year: Number(year) || (departmentView ? 2021 : 2023) };
+  });
+  const geography = element("geography");
+  const currentGeography = departmentView ? "department" : "basin";
+  geography.value = currentGeography;
+  geography.addEventListener("change", () => {
+    const url = new URL(window.location.href);
+    if (geography.value === "department") url.searchParams.set("geo", "department");
+    else url.searchParams.delete("geo");
+    url.searchParams.set("lang", language);
+    selections.forEach(({ variable, mode, start, year, bandwidth }, i) => {
+      url.searchParams.set("ab"[i], [variable, mode, start, year, bandwidth].join(","));
+    });
+    geography.value = currentGeography;
+    window.location.assign(url);
   });
 
   controls.forEach((control, index) => {
@@ -341,7 +339,6 @@ async function start() {
       return;
     }
     if (request !== seriesRequest) return;
-    updateGeographyLinks(requested);
     const next = entries.map((entry, index) => {
       const { key, variable } = controls[index];
       const state = requested[index];
