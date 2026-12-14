@@ -178,12 +178,13 @@ export function createSeriesCatalog(data, legends, ...parts) {
   function get(id, bandwidth, mode, from, to) {
     const band = annual[id]?.[bandwidth];
     const end = band?.years[to];
-    const original = reference.level2023?.[id];
-    const baseUnit = end?.unit ?? original?.baseUnit ?? variables.get(id).baseUnit;
+    const original = reference.level2023?.[id] ?? variables.get(id);
+    const baseUnit = end?.unit ?? original.baseUnit;
+    const baseUnitEn = end?.unitEn ?? (baseUnit === original.baseUnit ? original.baseUnitEn : undefined);
     if (mode === "level") {
       const saved = to === 2023 ? published(id, bandwidth, "level2023") : null;
       if (saved) return { ...saved, source: end?.source ?? saved.source };
-      return { values: end.values, unit: baseUnit, baseUnit, unitEn: end.unitEn, bandwidth, source: end.source };
+      return { values: end.values, unit: baseUnit, baseUnit, unitEn: baseUnitEn, bandwidth, source: end.source };
     }
     const period = referencePeriod(mode, from, to);
     const saved = period ? published(id, bandwidth, period) : null;
@@ -195,9 +196,9 @@ export function createSeriesCatalog(data, legends, ...parts) {
     const unit = band.change === "percent" ? "%" : band.change === "log" ? "points logarithmiques" :
       baseUnit.startsWith("%") ? "points de pourcentage" : baseUnit;
     return {
-      values, unit, unitEn: unit === baseUnit ? end.unitEn : undefined,
+      values, unit, unitEn: unit === baseUnit ? baseUnitEn : undefined,
       baseUnit: band.comparisonUnit ?? baseUnit,
-      baseUnitEn: band.comparisonUnit ? band.comparisonUnitEn : end.unitEn,
+      baseUnitEn: band.comparisonUnit ? band.comparisonUnitEn : baseUnitEn,
       bandwidth, source: band.changeSource ?? end.source,
     };
   }

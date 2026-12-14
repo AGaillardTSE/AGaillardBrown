@@ -47,7 +47,7 @@ main { padding-block: 15px 44px; }
 .selector-b { grid-column: 3; }
 .selector-top { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 9px; }
 .indicator-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
-.indicator-controls:has(.sector-control:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.indicator-controls:has(.detail-control:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .selector-title { display: flex; gap: 6px; align-items: center; white-space: nowrap; font-size: .94rem; font-weight: 680; }
 .series-controls { display: flex; flex-wrap: wrap; gap: 6px 10px; }
 .selector .series-controls label { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
