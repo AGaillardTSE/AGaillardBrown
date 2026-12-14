@@ -32,6 +32,7 @@ export const categoryNames = {
   "Logement et hébergement": "Housing and shelter",
   "Aides et précarité": "Benefits and insecurity",
   "Démographie": "Demographics",
+  "Météo": "Weather",
 };
 
 export const periodNames = {

@@ -6,8 +6,8 @@
   <meta name="description" content="Comparez les indicateurs locaux à l’échelle des bassins de vie français.">
   <meta name="theme-color" content="#0b1020">
   <title>Atlas Extreme Poverty in Wealthy Nations: Evidence from France</title>
-  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261214-1">
-  <script type="module" src="./atlas-assets/atlas.mjs?v=20261214-2"></script>
+  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261214-3">
+  <script type="module" src="./atlas-assets/atlas.mjs?v=20261214-3"></script>
 </head>
 <body>
   <header class="masthead">
@@ -37,7 +37,10 @@
         <div class="selector selector-a" role="group" aria-labelledby="map-a-name">
           <div class="selector-top">
             <div class="selector-title"><span class="key key-a" aria-hidden="true">A</span><span id="map-a-name" data-text="mapA">Carte A</span></div>
-            <label><span class="indicator-select"><span id="selected-a" aria-hidden="true"></span><select id="var-a" aria-label="Indicateur de la carte A" data-aria="indicatorA"></select></span></label>
+            <div class="indicator-controls">
+              <label><span class="indicator-select"><span id="selected-a" aria-hidden="true"></span><select id="var-a" aria-label="Indicateur de la carte A" data-aria="indicatorA"></select></span></label>
+              <label id="sector-wrap-a" class="sector-control" hidden><span class="indicator-select"><span id="sector-selected-a" aria-hidden="true"></span><select id="sector-a" aria-label="Secteur d’activité de la carte A" data-aria="sectorA"></select></span></label>
+            </div>
           </div>
           <div class="series-controls">
             <label><span data-text="period">Période</span><select id="period-a" data-aria="periodA"></select></label>
@@ -50,7 +53,10 @@
         <div class="selector selector-b" role="group" aria-labelledby="map-b-name">
           <div class="selector-top">
             <div class="selector-title"><span class="key key-b" aria-hidden="true">B</span><span id="map-b-name" data-text="mapB">Carte B</span></div>
-            <label><span class="indicator-select"><span id="selected-b" aria-hidden="true"></span><select id="var-b" aria-label="Indicateur de la carte B" data-aria="indicatorB"></select></span></label>
+            <div class="indicator-controls">
+              <label><span class="indicator-select"><span id="selected-b" aria-hidden="true"></span><select id="var-b" aria-label="Indicateur de la carte B" data-aria="indicatorB"></select></span></label>
+              <label id="sector-wrap-b" class="sector-control" hidden><span class="indicator-select"><span id="sector-selected-b" aria-hidden="true"></span><select id="sector-b" aria-label="Secteur d’activité de la carte B" data-aria="sectorB"></select></span></label>
+            </div>
           </div>
           <div class="series-controls">
             <label><span data-text="period">Période</span><select id="period-b" data-aria="periodB"></select></label>

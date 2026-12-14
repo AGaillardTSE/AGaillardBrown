@@ -1,6 +1,6 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
-import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-2";
-import { interfaceText } from "./interface.mjs?v=20261214-2";
+import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-3";
+import { interfaceText } from "./interface.mjs?v=20261214-3";
 import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261214-2";
 
 const element = (id) => document.getElementById(id);
@@ -21,9 +21,11 @@ const mapHeight = 660;
 const renderScale = 2;
 const mapLabelFont = "600 14px system-ui, sans-serif";
 const mapLabelColor = "#172b3c";
+const sectorSelectorId = "employment_sector";
 const controls = ["a", "b"].map((key) => ({
   key,
   variable: element(`var-${key}`),
+  sector: element(`sector-${key}`),
   period: element(`period-${key}`),
   start: element(`start-${key}`),
   year: element(`year-${key}`),
@@ -92,6 +94,8 @@ async function start() {
     (id) => readData(`series-data/${id}.json`));
 
   const variablesById = new Map(variables.map((variable) => [variable.id, variable]));
+  const sectors = variables.filter(({ selectorId }) => selectorId === sectorSelectorId);
+  const sectorIds = sectors.map(({ id }) => id);
   const paths = areas.map((area) => ({
     main: new Path2D(area.d),
     inset: area.paris ? new Path2D(area.paris) : null,
@@ -122,7 +126,7 @@ async function start() {
   let frame = 0;
   let seriesRequest = 0;
   const selections = defaults.map((variable) => ({
-    variable, mode: "level", bandwidth: 20, start: 2020, year: 2023,
+    variable, employmentSector: sectorIds[0], mode: "level", bandwidth: 20, start: 2020, year: 2023,
   }));
 
   controls.forEach((control, index) => {
@@ -131,14 +135,24 @@ async function start() {
       group.dataset.category = category;
       group.label = category;
       for (const variable of variables.filter((item) => item.category === category)) {
-        group.append(new Option(variable.label, variable.id));
+        if (!variable.selectorId) {
+          group.append(new Option(variable.label, variable.id));
+        } else if (variable.id === sectorIds[0]) {
+          group.append(new Option(text().employmentSector, sectorSelectorId));
+        }
       }
       control.variable.append(group);
     }
     control.variable.addEventListener("change", () => {
       const state = selections[index];
       if (!catalog.bandwidths(state.variable).some((width) => width > 0)) state.bandwidth = 20;
-      state.variable = control.variable.value;
+      state.variable = control.variable.value === sectorSelectorId ? state.employmentSector : control.variable.value;
+      updateSeries();
+    });
+    control.sector.addEventListener("change", () => {
+      const state = selections[index];
+      state.employmentSector = control.sector.value;
+      state.variable = state.employmentSector;
       updateSeries();
     });
     control.period.addEventListener("change", () => {
@@ -174,9 +188,14 @@ async function start() {
     return years.reduce((closest, year) => Math.abs(year - requested) < Math.abs(closest - requested) ? year : closest);
   }
 
-  function indicatorLabel(id) {
+  function variableLabel(id) {
     const { label, labelEn } = variablesById.get(id);
     return language === "en" ? labelEn ?? indicatorNames[id] ?? label : label;
+  }
+
+  function indicatorLabel(id) {
+    const label = variableLabel(id);
+    return variablesById.get(id).selectorId === sectorSelectorId ? `${text().sectorShare} · ${label}` : label;
   }
 
   const suggestions = document.createDocumentFragment();
@@ -210,9 +229,16 @@ async function start() {
   async function updateSeries(initial = false) {
     const request = ++seriesRequest;
     const copy = text();
-    const requested = controls.map(({ key, variable, period, start, year, bandwidth }, index) => {
+    const requested = controls.map(({ key, variable, sector, period, start, year, bandwidth }, index) => {
       const state = selections[index];
-      variable.value = state.variable;
+      const sectorSelected = variablesById.get(state.variable).selectorId === sectorSelectorId;
+      variable.value = sectorSelected ? sectorSelectorId : state.variable;
+      element(`sector-wrap-${key}`).hidden = !sectorSelected;
+      if (sectorSelected) {
+        setOptions(sector, sectorIds, variableLabel, state.variable);
+        element(`sector-selected-${key}`).textContent = sector.selectedOptions[0].text;
+        sector.title = sector.selectedOptions[0].text;
+      }
       const bands = catalog.bandwidths(state.variable);
       const entries = bands.map((width) => ({
         width, levels: catalog.levelYears(state.variable, width), changes: catalog.yearPairs(state.variable, width),
@@ -244,12 +270,16 @@ async function start() {
       state.year = nearestYear(years, state.year);
       setOptions(year, years, String, state.year);
       for (const option of variable.options) {
+        if (option.value === sectorSelectorId) {
+          option.text = copy.employmentSector;
+          continue;
+        }
         const metadata = series.level2023[option.value] ?? variablesById.get(option.value);
         option.text = `${indicatorLabel(option.value)} (${baseUnitLabel(metadata.baseUnit, metadata.baseUnitEn)})`;
       }
       element(`selected-${key}`).textContent = variable.selectedOptions[0].text;
       variable.title = variable.selectedOptions[0].text;
-      return { ...state, selectedWidth };
+      return { ...state, selectedWidth, sectorSelected };
     });
     if (!initial) seriesStatus("seriesLoading");
     let entries;
@@ -273,10 +303,12 @@ async function start() {
       const scale = pdfScale(entry.legend ?? annualLegend(entry.values, change, palette, language));
       const unit = baseUnitLabel(entry.baseUnit,
         entry.baseUnitEn ?? (entry.unit === entry.baseUnit ? entry.unitEn : null));
-      variable.selectedOptions[0].text = `${indicatorLabel(state.variable)} (${unit})`;
-      const mapLabel = variable.selectedOptions[0].text;
-      element(`selected-${key}`).textContent = mapLabel;
-      variable.title = mapLabel;
+      const mapLabel = `${indicatorLabel(state.variable)} (${unit})`;
+      if (!state.sectorSelected) {
+        variable.selectedOptions[0].text = mapLabel;
+        element(`selected-${key}`).textContent = mapLabel;
+        variable.title = mapLabel;
+      }
       const legendUnit = !change || entry.unit === entry.baseUnit ? "" : shortUnit(entry.unit, entry.unitEn);
       const axisLabel = legendUnit ? `${indicatorLabel(state.variable)} (${legendUnit})` : mapLabel;
       element(`label-${key}`).textContent = axisLabel;
