@@ -89,6 +89,10 @@ h2 { margin: 0; font-family: Georgia, serif; font-weight: 500; font-size: 1.53re
 .toggle button { border: 0; padding: 7px 11px; min-height: 36px; font-size: .85rem; font-weight: 650; background: transparent; white-space: nowrap; }
 .toggle button:hover { color: var(--pink-dark); }
 .toggle button[aria-pressed=true] { color: var(--pink-dark); background: var(--white); box-shadow: 0 1px 4px rgb(11 16 32 / 12%), inset 0 0 0 1px rgb(239 45 104 / 20%); }
+.geography-toggle { margin: 0 0 12px 16px; border: 1px solid var(--line); }
+.geography-toggle a { padding: 6px 11px; border-radius: 7px; color: var(--ink-soft); text-decoration: none; font-size: .85rem; font-weight: 650; }
+.geography-toggle a:hover, .geography-toggle a[aria-current] { color: var(--pink-dark); }
+.geography-toggle a[aria-current] { background: var(--white); box-shadow: 0 1px 4px rgb(11 16 32 / 12%); }
 .correlation-switch { position: relative; display: inline-flex; align-items: center; gap: 7px; min-height: 42px; cursor: pointer; font-size: .85rem; font-weight: 650; }
 .correlation-switch input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .switch-track { position: relative; flex: 0 0 31px; height: 18px; border-radius: 999px; background: var(--muted); }

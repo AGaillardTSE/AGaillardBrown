@@ -1,12 +1,16 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
 import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-3";
-import { interfaceText } from "./interface.mjs?v=20261214-7";
+import { interfaceText, departmentText } from "./interface.mjs?v=20261214-9";
 import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261214-7";
 
 const element = (id) => document.getElementById(id);
-let language = new URL(window.location.href).searchParams.get("lang") === "en" ? "en" : "fr";
+const query = new URL(window.location.href).searchParams;
+const departmentView = query.get("geo") === "department";
+let language = query.get("lang") === "en" ? "en" : "fr";
 let refreshLanguage;
-const text = () => interfaceText[language];
+const viewText = Object.fromEntries(Object.entries(interfaceText).map(([key, copy]) =>
+  [key, departmentView ? { ...copy, ...departmentText[key] } : copy]));
+const text = () => viewText[language];
 const formats = Object.fromEntries(["fr", "en"].map((key) => [
   key,
   {
@@ -65,6 +69,22 @@ function applyLanguage() {
   showOpacity();
 }
 
+function updateGeographyLinks(selections) {
+  for (const link of document.querySelectorAll("[data-geography]")) {
+    const url = new URL(window.location.href);
+    const department = link.dataset.geography === "department";
+    if (department) url.searchParams.set("geo", "department");
+    else url.searchParams.delete("geo");
+    url.searchParams.set("lang", language);
+    selections.forEach(({ variable, mode, start, year, bandwidth }, i) => {
+      url.searchParams.set("ab"[i], [variable, mode, start, year, bandwidth].join(","));
+    });
+    link.href = url;
+    if (department === departmentView) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+}
+
 function showOpacity() {
   element("opacity-value").textContent = `${opacity.value}${language === "fr" ? " " : ""}%`;
 }
@@ -78,27 +98,32 @@ async function readData(file) {
 }
 
 async function start() {
-  const [data, legends, population, seriesIndex] = await Promise.all([
-    "atlas-start.json", "legendes.json", "population.json", "series-index.json",
-  ].map(readData));
+  const [data, legends, basinPopulation, basinIndex] = await Promise.all([
+    departmentView ? "department-atlas.json" : "atlas-start.json", "legendes.json",
+    departmentView ? null : "population.json",
+    departmentView ? null : "series-index.json",
+  ].map((file) => file ? readData(file) : null));
   const { areas, variables, periods, series, map } = data;
-  const defaults = ["employment", "fuel"];
+  const population = departmentView ? data.population : basinPopulation;
+  const seriesIndex = departmentView ? data.index : basinIndex;
+  const outlines = departmentView ? areas : map.departmentPaths;
+  const defaults = departmentView ? ["poverty_rate_40", "poverty_rate_60"] : ["employment", "fuel"];
   if (!areas.length || variables.some(({ id, baseUnit }) => !seriesIndex[id] ||
     (!baseUnit && periods.some((period) => !series[period.id]?.[id] || !legends[period.id]?.[id]))) ||
-    defaults.some((id) => series.level2023[id].values?.length !== areas.length)) {
-    throw new Error("Les cartes et les séries ne contiennent pas les mêmes bassins.");
+    (!departmentView && defaults.some((id) => series.level2023[id].values?.length !== areas.length))) {
+    throw new Error("Les cartes et les séries ne contiennent pas les mêmes territoires.");
   }
   if (map.width !== mapWidth || map.height !== mapHeight || !Number.isFinite(map.metersPerUnit) ||
-      map.metersPerUnit <= 0 || map.departmentPaths.length !== 96) {
+      map.metersPerUnit <= 0 || outlines.length !== 96) {
     throw new Error("Le fond de carte est incomplet.");
   }
   if (population.areas.length !== areas.length || population.areas.some((area, index) =>
     area.id !== areas[index].id || !Number.isInteger(area.population) || area.population <= 0)) {
-    throw new Error("Les poids de population ne correspondent pas aux bassins de l’atlas.");
+    throw new Error("Les poids de population ne correspondent pas au fond de carte.");
   }
   const weights = population.areas.map((area) => area.population);
   const catalog = createLazySeriesCatalog(data, legends, seriesIndex,
-    (id) => readData(`series-data/${id}.json`));
+    (id) => readData(`${departmentView ? "department-data" : "series-data"}/${id}.json`));
 
   const variablesById = new Map(variables.map((variable) => [variable.id, variable]));
   const groupOptions = new Map();
@@ -113,7 +138,7 @@ async function start() {
     inset: area.paris ? new Path2D(area.paris) : null,
   }));
   const departmentOutlines = { main: new Path2D(), inset: new Path2D() };
-  for (const department of map.departmentPaths) {
+  for (const department of outlines) {
     departmentOutlines.main.addPath(new Path2D(department.d));
     if (department.paris) departmentOutlines.inset.addPath(new Path2D(department.paris));
   }
@@ -137,9 +162,14 @@ async function start() {
   let layout = "compare";
   let frame = 0;
   let seriesRequest = 0;
-  const selections = defaults.map((variable) => ({
-    variable, details: {}, mode: "level", bandwidth: 20, start: 2020, year: 2023,
-  }));
+  const selections = defaults.map((fallback, index) => {
+    const [indicator, mode, start, year, bandwidth] = (query.get("ab"[index]) ?? "").split(",");
+    const variable = variablesById.has(indicator) ? indicator : fallback;
+    const selector = variablesById.get(variable).selectorId;
+    return { variable, details: selector ? { [selector]: variable } : {},
+      mode: mode === "change" ? mode : "level", bandwidth: bandwidth ? Number(bandwidth) : 20,
+      start: Number(start) || 2020, year: Number(year) || (departmentView ? 2021 : 2023) };
+  });
 
   controls.forEach((control, index) => {
     for (const category of new Set(variables.map((variable) => variable.category))) {
@@ -291,7 +321,7 @@ async function start() {
           option.text = copy[indicatorGroups[option.value].label];
           continue;
         }
-        const metadata = series.level2023[option.value] ?? variablesById.get(option.value);
+        const metadata = series.level2023?.[option.value] ?? variablesById.get(option.value);
         option.text = `${indicatorLabel(option.value)} (${baseUnitLabel(metadata.baseUnit, metadata.baseUnitEn)})`;
       }
       element(`selected-${key}`).textContent = variable.selectedOptions[0].text;
@@ -311,6 +341,7 @@ async function start() {
       return;
     }
     if (request !== seriesRequest) return;
+    updateGeographyLinks(requested);
     const next = entries.map((entry, index) => {
       const { key, variable } = controls[index];
       const state = requested[index];
@@ -481,7 +512,8 @@ async function start() {
           const method = text().rateMethod[methods[index]];
           if (!method) return [];
           const share = coverage?.[year]?.[index];
-          const label = Number.isFinite(share) ? `${method} (${text().coverage(formatValue(share, "%"))})` : method;
+          const label = Number.isFinite(share)
+            ? `${method} (${text().coverage(formatValue(share, "%"), methods[index])})` : method;
           return [methodsByYear.length > 1 ? `${year} · ${label}` : label];
         });
         element(`area-${key}`).textContent = [formatValue(values[index], unit, unitEn),

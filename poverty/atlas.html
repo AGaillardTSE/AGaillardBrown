@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Comparez les indicateurs locaux à l’échelle des bassins de vie français.">
+  <meta name="description" content="Comparez les indicateurs locaux par bassin de vie ou département en France métropolitaine.">
   <meta name="theme-color" content="#0b1020">
   <title>Atlas Extreme Poverty in Wealthy Nations: Evidence from France</title>
-  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261214-4">
-  <script type="module" src="./atlas-assets/atlas.mjs?v=20261214-8"></script>
+  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261214-9">
+  <script type="module" src="./atlas-assets/atlas.mjs?v=20261214-9"></script>
 </head>
 <body>
   <header class="masthead">
@@ -33,6 +33,10 @@
   <main>
     <p id="load-status" data-text="loading" class="load-status" role="status">Chargement des cartes et des indicateurs…</p>
     <div id="atlas" hidden>
+      <nav class="toggle geography-toggle" aria-label="Échelle géographique" data-aria="geography">
+        <a href="?" data-geography="basin" data-text="geographyBasins">Bassins de vie</a>
+        <a href="?geo=department" data-geography="department" data-text="geographyDepartments">Départements</a>
+      </nav>
       <section class="selectors" aria-label="Indicateurs et périodes" data-aria="selectors">
         <div class="selector selector-a" role="group" aria-labelledby="map-a-name">
           <div class="selector-top">
