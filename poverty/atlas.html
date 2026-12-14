@@ -6,7 +6,7 @@
   <meta name="description" content="Comparez les indicateurs locaux par bassin de vie ou département en France métropolitaine.">
   <meta name="theme-color" content="#0b1020">
   <title>Atlas Extreme Poverty in Wealthy Nations: Evidence from France</title>
-  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261214-10">
+  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261214-11">
   <script type="module" src="./atlas-assets/atlas.mjs?v=20261214-10"></script>
 </head>
 <body>
@@ -43,12 +43,6 @@
             </div>
           </div>
           <div class="series-controls">
-            <label><span data-text="geography">Échelle</span>
-              <select id="geography" aria-label="Échelle géographique des deux cartes" data-aria="geographyAria">
-                <option value="basin" data-text="geographyBasins">Bassin de vie</option>
-                <option value="department" data-text="geographyDepartments">Département</option>
-              </select>
-            </label>
             <label><span data-text="period">Période</span><select id="period-a" data-aria="periodA"></select></label>
             <label id="start-wrap-a" hidden><span data-text="startYear">Début</span><select id="start-a" data-aria="startA"></select></label>
             <label><span id="year-label-a">Année</span><select id="year-a" data-aria="yearA"></select></label>
@@ -79,7 +73,15 @@
       <div class="dashboard split" id="dashboard">
         <section class="panel maps-panel" aria-labelledby="maps-title">
           <header class="panel-header">
-            <h2 id="maps-title" data-text="maps">Cartes</h2>
+            <div class="maps-heading">
+              <h2 id="maps-title" data-text="maps">Cartes</h2>
+              <label class="map-geography"><span data-text="geography">Échelle</span>
+                <select id="geography" aria-label="Échelle géographique des deux cartes" data-aria="geographyAria">
+                  <option value="basin" data-text="geographyBasins">Bassin de vie</option>
+                  <option value="department" data-text="geographyDepartments">Département</option>
+                </select>
+              </label>
+            </div>
             <div class="map-actions">
               <div class="toggle" role="group" aria-label="Disposition des cartes" data-aria="views">
                 <button type="button" id="compare" data-text="compare" aria-pressed="true">Côte à côte</button>

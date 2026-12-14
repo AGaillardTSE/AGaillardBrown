@@ -60,7 +60,6 @@ main { padding-block: 15px 44px; }
   font-size: .88rem;
 }
 .series-controls select[id^="period-"] { width: 94px; }
-.series-controls #geography { width: 117px; }
 .series-controls select[id^="bandwidth-"] { width: 83px; }
 .series-controls .department-option select { width: 117px; }
 .selector label, .area-finder label { min-width: 0; display: grid; gap: 4px; font-size: .85rem; color: var(--muted); font-weight: 610; }
@@ -85,6 +84,9 @@ select { background-color: var(--white); background-image: url("data:image/svg+x
 .panel-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 15px; }
 .maps-panel .panel-header { margin-bottom: 10px; }
 h2 { margin: 0; font-family: Georgia, serif; font-weight: 500; font-size: 1.53rem; letter-spacing: -.015em; }
+.maps-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.map-geography { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .85rem; font-weight: 610; }
+.map-geography select { width: 128px; min-height: 38px; padding-inline: 8px 24px; font-weight: 400; }
 .map-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 13px; }
 .toggle { display: inline-flex; flex-wrap: wrap; max-width: 100%; padding: 3px; border-radius: 9px; background: var(--paper); gap: 2px; }
 .toggle button { border: 0; padding: 7px 11px; min-height: 36px; font-size: .85rem; font-weight: 650; background: transparent; white-space: nowrap; }
@@ -165,7 +167,6 @@ input[type=range] { width: 100%; accent-color: var(--pink-dark); cursor: ew-resi
   .selector .series-controls label { font-size: .8rem; gap: 4px; }
   .series-controls select { width: 55px; padding-inline: 4px; background-image: none; font-size: .85rem; text-align: center; }
   .series-controls select[id^="period-"] { width: 72px; }
-  .series-controls #geography { width: 102px; }
   .series-controls select[id^="bandwidth-"] { width: 63px; }
   .series-controls .department-option select { width: 97px; }
   .swap span:last-child { display: none; }
