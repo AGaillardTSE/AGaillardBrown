@@ -94,6 +94,12 @@ function changeValue(before, after, method) {
 
 const referenceYears = { change2020: 2020, change2018: 2018 };
 
+function referencePeriod(mode, from, to) {
+  if (to !== 2023) return null;
+  return mode === "level" ? "level2023" :
+    Object.keys(referenceYears).find((period) => referenceYears[period] === from);
+}
+
 export function createSeriesCatalog(data, legends, ...parts) {
   const reference = data.series;
   const variables = new Map(data.variables.map((variable) => [variable.id, variable]));
@@ -175,7 +181,7 @@ export function createSeriesCatalog(data, legends, ...parts) {
       if (saved) return { ...saved, source: end?.source ?? saved.source };
       return { values: end.values, unit: baseUnit, baseUnit, unitEn: end.unitEn, bandwidth, source: end.source };
     }
-    const period = to === 2023 && Object.keys(referenceYears).find((key) => referenceYears[key] === from);
+    const period = referencePeriod(mode, from, to);
     const saved = period ? published(id, bandwidth, period) : null;
     if (saved) return saved;
     const start = band.years[from];
@@ -193,4 +199,43 @@ export function createSeriesCatalog(data, legends, ...parts) {
   }
 
   return { bandwidths, levelYears, yearPairs, get };
+}
+
+export function createLazySeriesCatalog(data, legends, index, loadPart) {
+  const startup = createSeriesCatalog(data, legends);
+  const loads = new Map();
+
+  async function get(id, bandwidth, mode, from, to) {
+    const period = referencePeriod(mode, from, to);
+    const saved = data.series[period]?.[id];
+    if (saved?.values && (saved.kernel ? 20 : 0) === bandwidth && legends[period][id].count) {
+      const entry = startup.get(id, bandwidth, mode, from, to);
+      const source = mode === "level" ? index[id][bandwidth].level2023Source : undefined;
+      return { ...entry, source: source ?? entry.source };
+    }
+
+    if (!loads.has(id)) {
+      const load = Promise.resolve().then(() => loadPart(id)).then((part) => {
+        if (Object.keys(part.series).length !== 1 || !part.series[id] ||
+          data.periods.some(({ id: periodId }) =>
+            part.reference[periodId]?.[id]?.values.length !== data.areas.length)) {
+          throw new Error(`Carte incomplète : ${id}`);
+        }
+        return createSeriesCatalog({ ...data, series: part.reference }, legends, part);
+      }).catch((error) => {
+        loads.delete(id);
+        throw error;
+      });
+      loads.set(id, load);
+    }
+    const catalog = await loads.get(id);
+    return catalog.get(id, bandwidth, mode, from, to);
+  }
+
+  return {
+    bandwidths: (id) => Object.keys(index[id]).map(Number).sort((a, b) => a - b),
+    levelYears: (id, bandwidth) => index[id][bandwidth].levels,
+    yearPairs: (id, bandwidth) => new Map(index[id][bandwidth].changes),
+    get,
+  };
 }

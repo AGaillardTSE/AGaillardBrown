@@ -6,8 +6,8 @@
   <meta name="description" content="Comparez les indicateurs locaux à l’échelle des bassins de vie français.">
   <meta name="theme-color" content="#0b1020">
   <title>Atlas Extreme Poverty in Wealthy Nations: Evidence from France</title>
-  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261213-4">
-  <script type="module" src="./atlas-assets/atlas.mjs?v=20261213-5"></script>
+  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261214-1">
+  <script type="module" src="./atlas-assets/atlas.mjs?v=20261214-1"></script>
 </head>
 <body>
   <header class="masthead">
@@ -60,6 +60,10 @@
           </div>
         </div>
       </section>
+      <div class="series-status" id="series-status" hidden>
+        <span id="series-message" role="status"></span>
+        <button type="button" id="series-retry" data-text="seriesRetry" hidden>Réessayer</button>
+      </div>
       <div class="dashboard split" id="dashboard">
         <section class="panel maps-panel" aria-labelledby="maps-title">
           <header class="panel-header">

@@ -1,7 +1,7 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
 import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs";
-import { interfaceText } from "./interface.mjs";
-import { annualLegend, createSeriesCatalog } from "./series.mjs";
+import { interfaceText } from "./interface.mjs?v=20261214-1";
+import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261214-1";
 
 const element = (id) => document.getElementById(id);
 let language = new URL(window.location.href).searchParams.get("lang") === "en" ? "en" : "fr";
@@ -60,17 +60,22 @@ function showOpacity() {
   element("opacity-value").textContent = `${opacity.value}${language === "fr" ? " " : ""}%`;
 }
 
+async function readData(file) {
+  const response = await fetch(new URL(`./${file}`, import.meta.url));
+  if (!response.ok) throw new Error(`Impossible de charger ${file} (${response.status})`);
+  return response.json();
+}
+
 async function start() {
-  const [data, legends, population, annualLocal, annualKernels] = await Promise.all([
-    "donnees.json", "legendes.json", "population.json", "annual-local.json", "annual-kernels.json",
-  ].map(async (file) => {
-    const response = await fetch(new URL(`./${file}`, import.meta.url));
-    if (!response.ok) throw new Error(`Impossible de charger ${file} (${response.status})`);
-    return response.json();
-  }));
+  const [data, legends, population, seriesIndex] = await Promise.all([
+    "atlas-start.json", "legendes.json", "population.json", "series-index.json",
+  ].map(readData));
   const { areas, variables, periods, series, map } = data;
+  const defaults = ["employment", "fuel"];
   if (!areas.length || periods.some((period) => variables.some((variable) =>
-    series[period.id]?.[variable.id]?.values.length !== areas.length || !legends[period.id]?.[variable.id]))) {
+    !series[period.id]?.[variable.id] || !legends[period.id]?.[variable.id])) ||
+    variables.some(({ id }) => !seriesIndex[id]) ||
+    defaults.some((id) => series.level2023[id].values?.length !== areas.length)) {
     throw new Error("Les cartes et les séries ne contiennent pas les mêmes bassins.");
   }
   if (map.width !== mapWidth || map.height !== mapHeight || !Number.isFinite(map.metersPerUnit) ||
@@ -82,7 +87,8 @@ async function start() {
     throw new Error("Les poids de population ne correspondent pas aux bassins de l’atlas.");
   }
   const weights = population.areas.map((area) => area.population);
-  const catalog = createSeriesCatalog(data, legends, annualLocal, annualKernels);
+  const catalog = createLazySeriesCatalog(data, legends, seriesIndex,
+    (id) => readData(`series-data/${id}.json`));
 
   const variablesById = new Map(variables.map((variable) => [variable.id, variable]));
   const paths = areas.map((area) => ({
@@ -113,7 +119,8 @@ async function start() {
   let tooltipIndex = null;
   let layout = "compare";
   let frame = 0;
-  const selections = ["employment", "fuel"].map((variable) => ({
+  let seriesRequest = 0;
+  const selections = defaults.map((variable) => ({
     variable, mode: "level", bandwidth: 20, start: 2020, year: 2023,
   }));
 
@@ -190,10 +197,18 @@ async function start() {
     picker.fill(paths[index].inset, "evenodd");
   }
 
-  function updateSeries() {
+  function seriesStatus(status) {
+    element("series-status").hidden = !status;
+    element("series-message").textContent = status ? text()[status] : "";
+    element("series-retry").hidden = status !== "seriesError";
+    element("dashboard").toggleAttribute("aria-busy", status === "seriesLoading");
+    if (status === "seriesLoading") element("dashboard").setAttribute("aria-busy", "true");
+  }
+
+  async function updateSeries(initial = false) {
+    const request = ++seriesRequest;
     const copy = text();
-    const next = controls.map((control, index) => {
-      const { key, variable, period, start, year, bandwidth } = control;
+    const requested = controls.map(({ key, variable, period, start, year, bandwidth }, index) => {
       const state = selections[index];
       variable.value = state.variable;
       const bands = catalog.bandwidths(state.variable);
@@ -226,16 +241,36 @@ async function start() {
       }
       state.year = nearestYear(years, state.year);
       setOptions(year, years, String, state.year);
-      const entry = catalog.get(state.variable, selectedWidth, state.mode, state.start, state.year);
+      for (const option of variable.options) {
+        option.text = `${indicatorLabel(option.value)} (${baseUnitLabel(series.level2023[option.value].baseUnit)})`;
+      }
+      element(`selected-${key}`).textContent = variable.selectedOptions[0].text;
+      variable.title = variable.selectedOptions[0].text;
+      return { ...state, selectedWidth };
+    });
+    if (!initial) seriesStatus("seriesLoading");
+    let entries;
+    try {
+      entries = await Promise.all(requested.map(({ variable, selectedWidth, mode, start, year }) =>
+        catalog.get(variable, selectedWidth, mode, start, year)));
+    } catch (error) {
+      if (request !== seriesRequest) return;
+      if (initial) throw error;
+      console.error(error);
+      seriesStatus("seriesError");
+      return;
+    }
+    if (request !== seriesRequest) return;
+    const next = entries.map((entry, index) => {
+      const { key, variable } = controls[index];
+      const state = requested[index];
+      const change = state.mode === "change";
       const periodLabel = change ? copy.changePeriod(state.start, state.year) : copy.levelPeriod(state.year);
       const palette = legends.level2023[state.variable].colors;
       const scale = pdfScale(entry.legend ?? annualLegend(entry.values, change, palette, language));
-      for (const option of variable.options) {
-        const unit = option.selected
-          ? baseUnitLabel(entry.baseUnit, entry.baseUnitEn ?? (entry.unit === entry.baseUnit ? entry.unitEn : null))
-          : baseUnitLabel(series.level2023[option.value].baseUnit);
-        option.text = `${indicatorLabel(option.value)} (${unit})`;
-      }
+      const unit = baseUnitLabel(entry.baseUnit,
+        entry.baseUnitEn ?? (entry.unit === entry.baseUnit ? entry.unitEn : null));
+      variable.selectedOptions[0].text = `${indicatorLabel(state.variable)} (${unit})`;
       const label = `${indicatorLabel(state.variable)} · ${periodLabel}`;
       const mapLabel = variable.selectedOptions[0].text;
       element(`selected-${key}`).textContent = mapLabel;
@@ -263,6 +298,7 @@ async function start() {
     next.forEach((item, index) => { layers[index] = drawLayer(paths, item); });
     hovered = null;
     hideTooltip();
+    seriesStatus();
     updateChart();
   }
 
@@ -510,6 +546,7 @@ async function start() {
     [selections[0], selections[1]] = [selections[1], selections[0]];
     updateSeries();
   });
+  element("series-retry").addEventListener("click", () => updateSeries());
   element("clear").addEventListener("click", () => setPinned(null));
   element("area-search").addEventListener("change", (event) => {
     const query = event.target.value.trim();
@@ -533,6 +570,8 @@ async function start() {
     }
   });
 
+  localizeOptions();
+  await updateSeries(true);
   refreshLanguage = () => {
     localizeOptions();
     updateSeries();
@@ -542,7 +581,6 @@ async function start() {
   const observer = new ResizeObserver(scheduleDraw);
   for (const view of mapViews) observer.observe(view.wrapper);
   observer.observe(scatter);
-  refreshLanguage();
 }
 
 function shortUnit(unit, unitEn) {
