@@ -6,8 +6,8 @@
   <meta name="description" content="Comparez les indicateurs locaux par bassin de vie ou département en France métropolitaine.">
   <meta name="theme-color" content="#0b1020">
   <title>Atlas Extreme Poverty in Wealthy Nations: Evidence from France</title>
-  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261214-11">
-  <script type="module" src="./atlas-assets/atlas.mjs?v=20261214-10"></script>
+  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261214-12">
+  <script type="module" src="./atlas-assets/atlas.mjs?v=20261214-12"></script>
 </head>
 <body>
   <header class="masthead">
@@ -75,12 +75,10 @@
           <header class="panel-header">
             <div class="maps-heading">
               <h2 id="maps-title" data-text="maps">Cartes</h2>
-              <label class="map-geography"><span data-text="geography">Échelle</span>
-                <select id="geography" aria-label="Échelle géographique des deux cartes" data-aria="geographyAria">
-                  <option value="basin" data-text="geographyBasins">Bassin de vie</option>
-                  <option value="department" data-text="geographyDepartments">Département</option>
-                </select>
-              </label>
+              <div class="toggle" role="group" aria-label="Découpage des deux cartes" data-aria="geographyAria">
+                <button type="button" data-geography="basin" aria-pressed="true">BVA</button>
+                <button type="button" data-geography="department" data-text="geographyDepartments" aria-pressed="false">Département</button>
+              </div>
             </div>
             <div class="map-actions">
               <div class="toggle" role="group" aria-label="Disposition des cartes" data-aria="views">

@@ -1,6 +1,6 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
 import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-3";
-import { interfaceText, departmentText } from "./interface.mjs?v=20261214-10";
+import { interfaceText, departmentText } from "./interface.mjs?v=20261214-12";
 import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261214-7";
 
 const element = (id) => document.getElementById(id);
@@ -154,20 +154,22 @@ async function start() {
       mode: mode === "change" ? mode : "level", bandwidth: bandwidth ? Number(bandwidth) : 20,
       start: Number(start) || 2020, year: Number(year) || (departmentView ? 2021 : 2023) };
   });
-  const geography = element("geography");
   const currentGeography = departmentView ? "department" : "basin";
-  geography.value = currentGeography;
-  geography.addEventListener("change", () => {
-    const url = new URL(window.location.href);
-    if (geography.value === "department") url.searchParams.set("geo", "department");
-    else url.searchParams.delete("geo");
-    url.searchParams.set("lang", language);
-    selections.forEach(({ variable, mode, start, year, bandwidth }, i) => {
-      url.searchParams.set("ab"[i], [variable, mode, start, year, bandwidth].join(","));
+  for (const button of document.querySelectorAll("[data-geography]")) {
+    const geography = button.dataset.geography;
+    button.setAttribute("aria-pressed", String(geography === currentGeography));
+    button.addEventListener("click", () => {
+      if (geography === currentGeography) return;
+      const url = new URL(window.location.href);
+      if (geography === "department") url.searchParams.set("geo", "department");
+      else url.searchParams.delete("geo");
+      url.searchParams.set("lang", language);
+      selections.forEach(({ variable, mode, start, year, bandwidth }, i) => {
+        url.searchParams.set("ab"[i], [variable, mode, start, year, bandwidth].join(","));
+      });
+      window.location.assign(url);
     });
-    geography.value = currentGeography;
-    window.location.assign(url);
-  });
+  }
 
   controls.forEach((control, index) => {
     for (const category of new Set(variables.map((variable) => variable.category))) {
