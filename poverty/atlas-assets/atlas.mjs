@@ -1,7 +1,7 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
 import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-3";
-import { interfaceText } from "./interface.mjs?v=20261214-4";
-import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261214-4";
+import { interfaceText } from "./interface.mjs?v=20261214-6";
+import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261214-6";
 
 const element = (id) => document.getElementById(id);
 let language = new URL(window.location.href).searchParams.get("lang") === "en" ? "en" : "fr";
@@ -475,8 +475,12 @@ async function start() {
       tooltipIndex = index;
       element("area-name").textContent = names[index];
       ["a", "b"].forEach((key, position) => {
-        const { values, unit, unitEn } = selection[position];
-        element(`area-${key}`).textContent = formatValue(values[index], unit, unitEn);
+        const { values, unit, unitEn, coverage } = selection[position];
+        const coverageByYear = Object.entries(coverage ?? {});
+        const shares = coverageByYear.filter(([, amounts]) => Number.isFinite(amounts[index]))
+          .map(([year, amounts]) => `${coverageByYear.length > 1 ? `${year} · ` : ""}${formatValue(amounts[index], "%")}`);
+        element(`area-${key}`).textContent = [formatValue(values[index], unit, unitEn),
+          shares.length && text().coverage(shares.join(" / "))].filter(Boolean).join(" · ");
       });
     }
     mapTooltip.hidden = false;

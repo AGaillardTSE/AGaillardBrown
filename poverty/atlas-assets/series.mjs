@@ -121,6 +121,10 @@ export function createSeriesCatalog(data, legends, ...parts) {
               throw new Error(`Série annuelle invalide : ${variable}`);
             }
           }
+          if (entry.coverage && (entry.coverage.length !== ids.length || entry.coverage.some((value) =>
+            value !== null && (!Number.isFinite(value) || value < 0 || value > 100)))) {
+            throw new Error(`Couverture annuelle invalide : ${variable}`);
+          }
         }
       }
     }
@@ -184,7 +188,8 @@ export function createSeriesCatalog(data, legends, ...parts) {
     if (mode === "level") {
       const saved = to === 2023 ? published(id, bandwidth, "level2023") : null;
       if (saved) return { ...saved, source: end?.source ?? saved.source };
-      return { values: end.values, unit: baseUnit, baseUnit, unitEn: baseUnitEn, bandwidth, source: end.source };
+      return { values: end.values, unit: baseUnit, baseUnit, unitEn: baseUnitEn, bandwidth, source: end.source,
+        ...(end.coverage && { coverage: { [to]: end.coverage } }) };
     }
     const period = referencePeriod(mode, from, to);
     const saved = period ? published(id, bandwidth, period) : null;
@@ -200,6 +205,7 @@ export function createSeriesCatalog(data, legends, ...parts) {
       baseUnit: band.comparisonUnit ?? baseUnit,
       baseUnitEn: band.comparisonUnit ? band.comparisonUnitEn : baseUnitEn,
       bandwidth, source: band.changeSource ?? end.source,
+      ...(start.coverage && end.coverage && { coverage: { [from]: start.coverage, [to]: end.coverage } }),
     };
   }
 
