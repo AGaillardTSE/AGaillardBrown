@@ -1,6 +1,6 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
 import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-3";
-import { interfaceText, departmentText } from "./interface.mjs?v=20261214-13";
+import { interfaceText, departmentText } from "./interface.mjs?v=20261214-15";
 import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261214-7";
 
 const element = (id) => document.getElementById(id);
@@ -373,9 +373,8 @@ async function start() {
       const years = change ? `${state.start}-${state.year}` : state.year;
       const geography = departmentView ? "department" : "bva";
       const width = entry.bandwidth ? `-${entry.bandwidth}km` : "";
-      const pdfName = `map-${state.variable}-${geography}-${years}${width}.pdf`;
-      const pdfSubtitle = `${periodLabel} · ${departmentView ? copy.geographyDepartments : "BVA"}`;
-      return { ...entry, axisLabel, pdfName, pdfSubtitle, scale, language };
+      const exportName = `map-${state.variable}-${geography}-${years}${width}`;
+      return { ...entry, axisLabel, exportName, scale, language };
     });
     selection = next;
     hatchedLayer = null;
@@ -618,34 +617,41 @@ async function start() {
   mapViews.forEach((view) => inspect(view.canvas, (event) => mapIndex(event, view), true));
   inspect(scatter, pointIndex);
   window.addEventListener("scroll", hideTooltip, { passive: true });
-  const pdfButtons = [...document.querySelectorAll("[data-map-pdf]")];
-  const pdfStatus = element("map-pdf-status");
-  for (const button of pdfButtons) {
+  const exportButtons = [...document.querySelectorAll("[data-map-export]")];
+  const exportStatus = element("map-export-status");
+  for (const button of exportButtons) {
     button.addEventListener("click", async () => {
-      const entry = selection[Number(button.dataset.mapPdf)];
+      const entry = selection[Number(button.dataset.mapExport)];
       if (!entry) return;
-      for (const control of pdfButtons) control.disabled = true;
-      pdfStatus.hidden = false;
-      pdfStatus.textContent = text().mapPdfPreparing;
+      const { format } = button.dataset;
+      for (const control of exportButtons) control.disabled = true;
+      exportStatus.hidden = false;
+      exportStatus.textContent = text().mapExportPreparing(format.toUpperCase());
       try {
-        const { createMapPdf } = await import("./map-pdf.mjs?v=20261214-13");
-        const bytes = await createMapPdf({ areas, outlines, map, values: entry.values, scale: entry.scale,
-          title: entry.axisLabel, subtitle: entry.pdfSubtitle, bandwidth: entry.bandwidth, language: entry.language });
-        const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+        const input = { areas, outlines, map, values: entry.values, scale: entry.scale, language: entry.language };
+        let file;
+        if (format === "png") {
+          const { createMapPng } = await import("./map-png.mjs?v=20261214-19");
+          file = await createMapPng(input);
+        } else {
+          const { createMapPdf } = await import("./map-pdf.mjs?v=20261214-19");
+          file = new Blob([await createMapPdf(input)], { type: "application/pdf" });
+        }
+        const url = URL.createObjectURL(file);
         const link = document.createElement("a");
         link.href = url;
-        link.download = entry.pdfName;
+        link.download = `${entry.exportName}.${format}`;
         document.body.append(link);
         link.click();
         link.remove();
         window.setTimeout(() => URL.revokeObjectURL(url), 30000);
-        pdfStatus.hidden = true;
-        pdfStatus.textContent = "";
+        exportStatus.hidden = true;
+        exportStatus.textContent = "";
       } catch (error) {
         console.error(error);
-        pdfStatus.textContent = text().mapPdfError;
+        exportStatus.textContent = text().mapExportError(format.toUpperCase());
       } finally {
-        for (const control of pdfButtons) control.disabled = false;
+        for (const control of exportButtons) control.disabled = false;
       }
     });
   }

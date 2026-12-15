@@ -6,8 +6,8 @@
   <meta name="description" content="Comparez les indicateurs locaux par bassin de vie ou département en France métropolitaine.">
   <meta name="theme-color" content="#0b1020">
   <title>Atlas Extreme Poverty in Wealthy Nations: Evidence from France</title>
-  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261214-13">
-  <script type="module" src="./atlas-assets/atlas.mjs?v=20261214-13"></script>
+  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261214-15">
+  <script type="module" src="./atlas-assets/atlas.mjs?v=20261214-19"></script>
 </head>
 <body>
   <header class="masthead">
@@ -80,8 +80,10 @@
                 <button type="button" data-geography="department" data-text="geographyDepartments" aria-pressed="false">Département</button>
               </div>
               <div class="map-downloads">
-                <button type="button" data-map-pdf="0" data-aria="downloadMapA" aria-label="Télécharger la carte A en PDF">PDF A</button>
-                <button type="button" data-map-pdf="1" data-aria="downloadMapB" aria-label="Télécharger la carte B en PDF">PDF B</button>
+                <button type="button" data-map-export="0" data-format="pdf" data-aria="downloadMapA" aria-label="Télécharger la carte A en PDF">PDF A</button>
+                <button type="button" data-map-export="1" data-format="pdf" data-aria="downloadMapB" aria-label="Télécharger la carte B en PDF">PDF B</button>
+                <button type="button" data-map-export="0" data-format="png" data-aria="downloadPngA" aria-label="Télécharger la carte A en PNG">PNG A</button>
+                <button type="button" data-map-export="1" data-format="png" data-aria="downloadPngB" aria-label="Télécharger la carte B en PNG">PNG B</button>
               </div>
             </div>
             <div class="map-actions">
@@ -96,7 +98,7 @@
               </label>
             </div>
           </header>
-          <p id="map-pdf-status" class="map-pdf-status" role="status" hidden></p>
+          <p id="map-export-status" class="map-export-status" role="status" hidden></p>
           <div class="maps" id="maps">
             <figure class="map-figure">
               <figcaption><span class="key key-a">A</span><span id="label-a"></span></figcaption>
