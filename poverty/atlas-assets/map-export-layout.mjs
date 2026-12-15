@@ -95,7 +95,7 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
       top: insetTop - bounds.paris.top * insetFactor, factor: insetFactor, outline: parisOutline };
     frames.push(inset);
     labels.push({ value: interfaceText[language === "fr" ? "fr" : "en"].parisInset,
-      x: pageWidth - sideMargin - sidePadding,
+      x: pageWidth - sideMargin,
       y: insetTop - 2.8, size: annotationSize, align: "right" });
     if (parisLocator) {
       // Place the inset anchor in the main map's coordinates for the connector.
