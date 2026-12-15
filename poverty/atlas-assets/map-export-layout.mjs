@@ -1,4 +1,5 @@
 import { mapTextWidth } from "./map-font.mjs?v=20261214-15";
+import { interfaceText } from "./interface.mjs?v=20261214-31";
 
 export const pageWidth = 224;
 export const ink = "#172b3c";
@@ -92,7 +93,8 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
     const inset = { key: "paris", left: mapLeft + parisCenter * (factor - insetFactor),
       top: insetTop - bounds.paris.top * insetFactor, factor: insetFactor, outline: parisOutline };
     frames.push(inset);
-    labels.push({ value: "Paris metropole", x: inset.left + bounds.paris.right * inset.factor,
+    labels.push({ value: interfaceText[language === "fr" ? "fr" : "en"].parisInset,
+      x: inset.left + bounds.paris.right * inset.factor,
       y: insetTop - 0.4, size: legendSize, bold: true, align: "right" });
     if (parisLocator) {
       // Place the inset anchor in the main map's coordinates for the connector.

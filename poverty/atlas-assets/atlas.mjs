@@ -1,6 +1,6 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
 import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-3";
-import { interfaceText, departmentText } from "./interface.mjs?v=20261214-30";
+import { interfaceText, departmentText } from "./interface.mjs?v=20261214-31";
 import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261214-7";
 
 const element = (id) => document.getElementById(id);
@@ -646,10 +646,10 @@ async function start() {
           values: entry.values, scale: entry.scale, language: entry.language };
         let file;
         if (format === "png") {
-          const { createMapPng } = await import("./map-png.mjs?v=20261214-30");
+          const { createMapPng } = await import("./map-png.mjs?v=20261214-31");
           file = await createMapPng(input);
         } else {
-          const { createMapPdf } = await import("./map-pdf.mjs?v=20261214-30");
+          const { createMapPdf } = await import("./map-pdf.mjs?v=20261214-31");
           file = new Blob([await createMapPdf(input)], { type: "application/pdf" });
         }
         const url = URL.createObjectURL(file);
@@ -872,7 +872,7 @@ function drawLayer(paths, series, hatched = false) {
     ctx.fillStyle = mapLabelColor;
     ctx.font = mapLabelFont;
     ctx.textAlign = "right";
-    ctx.fillText("Paris metropole", 620, 43);
+    ctx.fillText(text().parisInset, 620, 43);
   }
   return canvas;
 }
