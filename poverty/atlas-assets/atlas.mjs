@@ -872,7 +872,7 @@ function drawLayer(paths, series, hatched = false) {
     ctx.fillStyle = mapLabelColor;
     ctx.font = mapLabelFont;
     ctx.textAlign = "right";
-    ctx.fillText(text().parisInset, 620, 36);
+    ctx.fillText(text().parisInset, 611, 31);
   }
   return canvas;
 }
