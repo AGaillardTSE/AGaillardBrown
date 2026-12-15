@@ -60,8 +60,8 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
   const missingSwatchLeft = missingTextLeft - swatchSize - 3;
   const legendRightLimit = keyAtRight ? missingSwatchLeft - 4 : contentWidth;
   const barRight = Math.min(176, legendRightLimit);
-  const legendGap = 8;
-  let mapTop = 22;
+  const legendGap = cartogram ? 5 : 8;
+  let mapTop = cartogram ? 15 : 22;
   if (scale.colors.length) {
     const size = legendSize;
     const widths = scale.labels.map((label) => mapTextWidth(label, size, false));
@@ -107,8 +107,7 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
     }
   }
   const mapBottom = Math.max(...frames.map(({ key, top, factor }) => top + bounds[key].bottom * factor)) + 2;
-  const keyBottom = mapBottom + (cartogram && keyAtBottom ? 12 : 0);
-  const height = keyBottom + (cartogram ? 12 : 0);
+  const height = mapBottom + (cartogram && keyAtBottom ? 12 : 0);
   if (keyAtRight) {
     swatches.push({ x: missingSwatchLeft, y: barTop, width: swatchSize, height: swatchSize, color: scale.missingColor });
     for (const [index, line] of missingLines.entries()) {
@@ -117,18 +116,11 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
     }
   }
   if (keyAtBottom) {
-    const missingBaseline = keyBottom - 4;
+    const missingBaseline = height - 4;
     swatches.push({ x: sidePadding, y: missingBaseline - swatchSize, width: swatchSize, height: swatchSize, color: scale.missingColor });
     labels.push({ value: language === "fr" ? "Données manquantes" : "Missing data",
       x: sidePadding + swatchSize + 3, y: missingBaseline, size: annotationSize, align: "left" });
   }
-  if (cartogram) {
-    const description = language === "fr"
-      ? `Aire proportionnelle aux foyers fiscaux (IRCOM, ${cartogramYear})`
-      : `Area proportional to tax households (IRCOM, ${cartogramYear})`;
-    labels.push({ value: description, x: sidePadding, y: height - 4, size: annotationSize, align: "left" });
-  }
-
   let kernel = null;
   if (Number.isFinite(kernelBandwidth) && kernelBandwidth > 0) {
     const { kernelCenter, metersPerUnit } = map ?? {};
