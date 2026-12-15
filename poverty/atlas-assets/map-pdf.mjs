@@ -1,5 +1,5 @@
 import { mapFonts, mapTextCodes, mapTextWidth } from "./map-font.mjs?v=20261214-15";
-import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, zoomStroke } from "./map-export-layout.mjs?v=20261214-29";
+import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, zoomStroke } from "./map-export-layout.mjs?v=20261214-30";
 
 const encoder = new TextEncoder();
 const number = (value) => String(Number(value.toFixed(4)));
@@ -100,11 +100,12 @@ export async function createMapPdf(input) {
     commands.push("Q");
   }
   if (zoomLocator) {
-    const { left, top, size, insetX, insetY } = zoomLocator;
-    const path = `${number(left)} ${number(height - top - size)} ${number(size)} ${number(size)} re\n` +
-      `${number(left + size)} ${number(height - top - size / 2)} m ${number(insetX)} ${number(height - insetY)} l`;
-    commands.push(`q 1 J 1 j 1 G ${zoomStroke.haloWidth} w`, path, "S",
-      `${rgb(ink)} RG ${zoomStroke.width} w`, path, "S Q");
+    const { left, top, factor } = frames[0];
+    const { path, mainX, mainY, insetX, insetY } = zoomLocator;
+    const locator = `${polygon(path)}\n${number(mainX)} ${number(mainY)} m ${number(insetX)} ${number(insetY)} l`;
+    commands.push(`q ${number(factor)} 0 0 ${number(-factor)} ${number(left)} ${number(height - top)} cm`,
+      `1 J 1 j 1 G ${number(zoomStroke.haloWidth / factor)} w`, locator, "S",
+      `${rgb(ink)} RG ${number(zoomStroke.width / factor)} w`, locator, "S Q");
   }
   for (const { x, y, width, height: barHeight, color } of swatches) {
     commands.push(`${rgb(color)} rg ${number(x)} ${number(height - y - barHeight)} ${number(width)} ${barHeight} re f`);

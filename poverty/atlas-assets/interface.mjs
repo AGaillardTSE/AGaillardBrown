@@ -20,8 +20,8 @@ export const interfaceText = {
     selectors: "Indicateurs et périodes",
     geographyAria: "Découpage des deux cartes",
     geographyDepartments: "Département",
-    departmentBorders: "Limites départementales",
-    parisZoom: "Repère de Paris",
+    departmentBorders: "Limites départements",
+    parisZoom: "Zoom Paris",
     mapA: "Carte A",
     mapB: "Carte B",
     indicator: "Indicateur",
@@ -82,7 +82,7 @@ export const interfaceText = {
     noSeries: "Série indisponible sur cette période",
     notes: "Données et méthode",
     kernelNote: "Le kernel est dessiné à l’échelle de la carte principale. Le pointillé marque la bande passante sélectionnée. Le dégradé représente le poids jusqu’à 60 km.",
-    boundaryNote: "Contours des 1 702 bassins de vie du fond cartographique de l’étude. L’encart Paris agrandit la petite couronne.",
+    boundaryNote: "Contours des 1 702 bassins de vie du fond cartographique de l’étude. L’encart « Paris metropole » couvre Paris (75) et les départements 92, 93 et 94.",
     housingNote: "La précarité résidentielle inclut le sans-abrisme et rapporte les cas renseignés aux foyers fiscaux locaux. La part de dossiers sans statut est de 13,2 % en 2018, 10,3 % en 2020 et 4,6 % en 2023.",
     kernelAria: (km) => `Kernel gaussien de ${km} km représenté jusqu’à 60 km.`,
     kernelSource: (km) => `Lissage gaussien de ${km} km.`,
@@ -193,7 +193,7 @@ export const interfaceText = {
     noSeries: "Series unavailable for this period",
     notes: "Data and methods",
     kernelNote: "The kernel uses the scale of the main map. The dashed line marks the selected bandwidth. The gradient shows the weight out to 60 km.",
-    boundaryNote: "The maps use the study’s boundaries for 1,702 living basins. The Paris inset enlarges Paris and its inner suburbs.",
+    boundaryNote: "The maps use the study’s boundaries for 1,702 living basins. The “Paris metropole” inset covers Paris (75) and departments 92, 93 and 94.",
     housingNote: "Housing insecurity includes homelessness. Rates count recorded cases relative to local tax households. Housing status was missing in 13.2% of records in 2018, 10.3% in 2020, and 4.6% in 2023.",
     kernelAria: (km) => `${km} km Gaussian kernel shown out to 60 km.`,
     kernelSource: (km) => `${km} km Gaussian smoothing.`,
@@ -225,7 +225,7 @@ export const interfaceText = {
 
 export const departmentText = {
   fr: {
-    boundaryNote: "Les cartes couvrent les 96 départements métropolitains. L’encart Paris agrandit la petite couronne.",
+    boundaryNote: "Les cartes couvrent les 96 départements métropolitains. L’encart « Paris metropole » couvre Paris (75) et les départements 92, 93 et 94.",
     coverage: (value, method) => `${value} ${{
       weighted_bva_tax: "des foyers fiscaux",
       weighted_bva_caf: "des foyers allocataires",
@@ -248,7 +248,7 @@ export const departmentText = {
     scatter: (x, y, n) => `Nuage de points, ${x} en abscisse et ${y} en ordonnée. ${n} départements appariés.`,
   },
   en: {
-    boundaryNote: "The maps cover the 96 departments of metropolitan France. The Paris inset enlarges Paris and its inner suburbs.",
+    boundaryNote: "The maps cover the 96 departments of metropolitan France. The “Paris metropole” inset covers Paris (75) and departments 92, 93 and 94.",
     coverage: (value, method) => `${value} of ${{
       weighted_bva_tax: "tax households",
       weighted_bva_caf: "CAF recipient households",

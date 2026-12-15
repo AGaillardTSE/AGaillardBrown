@@ -1,5 +1,5 @@
 import { normalizeMapText } from "./map-font.mjs?v=20261214-15";
-import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, zoomStroke } from "./map-export-layout.mjs?v=20261214-29";
+import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, zoomStroke } from "./map-export-layout.mjs?v=20261214-30";
 
 const pixelsPerPoint = 6;
 const fontFamily = "Atlas Pagella";
@@ -66,17 +66,21 @@ export async function createMapPng(input) {
     ctx.restore();
   }
   if (zoomLocator) {
-    const { left, top, size, insetX, insetY } = zoomLocator;
-    ctx.beginPath();
-    ctx.rect(left, top, size, size);
-    ctx.moveTo(left + size, top + size / 2);
-    ctx.lineTo(insetX, insetY);
+    const { left, top, factor } = frames[0];
+    const { path, mainX, mainY, insetX, insetY } = zoomLocator;
+    const locator = new Path2D(path);
+    locator.moveTo(mainX, mainY);
+    locator.lineTo(insetX, insetY);
+    ctx.save();
+    ctx.translate(left, top);
+    ctx.scale(factor, factor);
     ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = zoomStroke.haloWidth;
-    ctx.stroke();
+    ctx.lineWidth = zoomStroke.haloWidth / factor;
+    ctx.stroke(locator);
     ctx.strokeStyle = ink;
-    ctx.lineWidth = zoomStroke.width;
-    ctx.stroke();
+    ctx.lineWidth = zoomStroke.width / factor;
+    ctx.stroke(locator);
+    ctx.restore();
   }
 
   for (const { x, y, width, height: barHeight, color } of swatches) {

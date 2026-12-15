@@ -92,15 +92,14 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
     const inset = { key: "paris", left: mapLeft + parisCenter * (factor - insetFactor),
       top: insetTop - bounds.paris.top * insetFactor, factor: insetFactor, outline: parisOutline };
     frames.push(inset);
-    labels.push({ value: "Paris", x: mapLeft + parisCenter * factor - 7.5,
-      y: insetTop - 0.4, size: legendSize, bold: true });
+    labels.push({ value: "Paris metropole", x: inset.left + bounds.paris.right * inset.factor,
+      y: insetTop - 0.4, size: legendSize, bold: true, align: "right" });
     if (parisLocator) {
+      // Place the inset anchor in the main map's coordinates for the connector.
       zoomLocator = {
-        left: mapLeft + parisLocator.left * factor,
-        top: mapTop + parisLocator.top * factor,
-        size: parisLocator.size * factor,
-        insetX: inset.left + parisLocator.insetX * inset.factor,
-        insetY: inset.top + parisLocator.insetY * inset.factor,
+        ...parisLocator,
+        insetX: (inset.left + parisLocator.insetX * inset.factor - mapLeft) / factor,
+        insetY: (inset.top + parisLocator.insetY * inset.factor - mapTop) / factor,
       };
     }
   }

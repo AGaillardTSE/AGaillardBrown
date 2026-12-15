@@ -1,6 +1,6 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
 import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-3";
-import { interfaceText, departmentText } from "./interface.mjs?v=20261214-28";
+import { interfaceText, departmentText } from "./interface.mjs?v=20261214-30";
 import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261214-7";
 
 const element = (id) => document.getElementById(id);
@@ -103,9 +103,8 @@ async function start() {
   }
   if (map.width !== mapWidth || map.height !== mapHeight || !Number.isFinite(map.metersPerUnit) ||
       map.metersPerUnit <= 0 || outlines.length !== 96 ||
-      ![franceOutline, parisOutline].every((path) => typeof path === "string" && path.length) ||
-      !["left", "top", "size", "insetX", "insetY"].every((key) => Number.isFinite(parisLocator?.[key])) ||
-      parisLocator.size <= 0) {
+      ![franceOutline, parisOutline, parisLocator?.path].every((path) => typeof path === "string" && path.length) ||
+      !["mainX", "mainY", "insetX", "insetY"].every((key) => Number.isFinite(parisLocator?.[key]))) {
     throw new Error("Le fond de carte est incomplet.");
   }
   if (population.areas.length !== areas.length || population.areas.some((area, index) =>
@@ -134,6 +133,9 @@ async function start() {
     if (department.paris) departmentOutlines.inset.addPath(new Path2D(department.paris));
   }
   const nationalOutlines = { main: new Path2D(franceOutline), inset: new Path2D(parisOutline) };
+  const parisLocatorPath = new Path2D(parisLocator.path);
+  parisLocatorPath.moveTo(parisLocator.mainX, parisLocator.mainY);
+  parisLocatorPath.lineTo(parisLocator.insetX, parisLocator.insetY);
   const names = areas.map(({ id, name }) => `${name} (${id})`);
   const indexByName = new Map(names.map((name, index) => [name, index]));
   const indexByCode = new Map(areas.map(({ id }, index) => [String(id), index]));
@@ -589,7 +591,7 @@ async function start() {
     frame = 0;
     const index = hovered ?? pinned;
     const displayedOutlines = departmentBordersToggle.checked ? departmentOutlines : nationalOutlines;
-    const locator = parisZoomToggle.checked ? parisLocator : null;
+    const locator = parisZoomToggle.checked ? parisLocatorPath : null;
     if (layout === "overlay") {
       const weight = Number(opacity.value) / 100;
       const hatching = hatchB.checked;
@@ -644,10 +646,10 @@ async function start() {
           values: entry.values, scale: entry.scale, language: entry.language };
         let file;
         if (format === "png") {
-          const { createMapPng } = await import("./map-png.mjs?v=20261214-29");
+          const { createMapPng } = await import("./map-png.mjs?v=20261214-30");
           file = await createMapPng(input);
         } else {
-          const { createMapPdf } = await import("./map-pdf.mjs?v=20261214-29");
+          const { createMapPdf } = await import("./map-pdf.mjs?v=20261214-30");
           file = new Blob([await createMapPdf(input)], { type: "application/pdf" });
         }
         const url = URL.createObjectURL(file);
@@ -869,8 +871,8 @@ function drawLayer(paths, series, hatched = false) {
   if (!hatched) {
     ctx.fillStyle = mapLabelColor;
     ctx.font = mapLabelFont;
-    ctx.textAlign = "center";
-    ctx.fillText("Paris", 574, 43);
+    ctx.textAlign = "right";
+    ctx.fillText("Paris metropole", 620, 43);
   }
   return canvas;
 }
@@ -893,7 +895,7 @@ function fitMap(width, height) {
   return { scale, left: (width - mapWidth * scale) / 2, top: (height - mapHeight * scale) / 2 };
 }
 
-function drawMap(canvas, outlines, map, parisLocator, kernels, first, second, alpha) {
+function drawMap(canvas, outlines, map, locator, kernels, first, second, alpha) {
   const { ctx, width, height } = prepareCanvas(canvas);
   const { scale, left, top } = fitMap(width, height);
   if (!scale) return;
@@ -912,19 +914,14 @@ function drawMap(canvas, outlines, map, parisLocator, kernels, first, second, al
   ctx.lineCap = "round";
   ctx.stroke(outlines.main);
   if (outlines.inset) ctx.stroke(outlines.inset);
-  if (parisLocator) {
-    const { left, top, size, insetX, insetY } = parisLocator;
+  if (locator) {
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(left, top, size, size);
-    ctx.moveTo(left + size, top + size / 2);
-    ctx.lineTo(insetX, insetY);
     ctx.strokeStyle = "#ffffff";
     ctx.lineWidth = 2.7 / scale;
-    ctx.stroke();
+    ctx.stroke(locator);
     ctx.strokeStyle = mapLabelColor;
     ctx.lineWidth = 1.15 / scale;
-    ctx.stroke();
+    ctx.stroke(locator);
     ctx.restore();
   }
   if (kernels.length) drawKernel(ctx, map, kernels, scale);
