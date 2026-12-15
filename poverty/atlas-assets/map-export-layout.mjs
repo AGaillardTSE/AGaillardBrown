@@ -49,11 +49,7 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
   const barBottom = barTop + barHeight;
   const legendSize = 9.5;
   const annotationSize = 8;
-  const missingLines = hasMissing ? (language === "fr" ? ["Données", "manquantes"] : ["Missing", "data"]) : [];
-  const missingTextWidth = Math.max(0, ...missingLines.map((line) => mapTextWidth(line, annotationSize, false)));
-  const missingTextLeft = contentWidth - sidePadding - missingTextWidth;
-  const missingSwatchLeft = missingTextLeft - 8;
-  const barRight = hasMissing ? Math.min(176, missingSwatchLeft - 3) : 176;
+  const barRight = 176;
   const legendGap = 9;
   let mapTop = 23;
   if (scale.colors.length) {
@@ -69,22 +65,15 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
       return Math.max(edge, (minimumX - fraction * barRight) / (1 - fraction));
     }, 19);
     const binWidth = (barRight - left) / bins;
+    const barLeft = (contentWidth - bins * binWidth) / 2;
     for (const [i, color] of scale.colors.entries()) {
-      swatches.push({ x: left + i * binWidth, y: barTop, width: binWidth, height: barHeight, color });
+      swatches.push({ x: barLeft + i * binWidth, y: barTop, width: binWidth, height: barHeight, color });
     }
     for (const [i, value] of scale.labels.entries()) {
-      labels.push({ value, x: left + i * binWidth + 1.5, y: labelY, size, bold: true, align: "right", angle });
+      labels.push({ value, x: barLeft + i * binWidth + 1.5, y: labelY, size, bold: true, align: "right", angle });
     }
     mapTop = Math.max(mapTop, Math.ceil(labelY + widest * Math.sin(angle) + legendGap - bounds.d.top * factor));
   }
-  if (hasMissing) {
-    swatches.push({ x: missingSwatchLeft, y: barTop, width: 6, height: barHeight, color: scale.missingColor });
-    const missingBaseline = barTop + 0.7 * annotationSize;
-    for (const [i, value] of missingLines.entries()) {
-      labels.push({ value, x: missingTextLeft, y: missingBaseline + (annotationSize + 1) * i, size: annotationSize, align: "left" });
-    }
-  }
-
   const frames = [{ key: "d", left: mapLeft, top: mapTop, factor, outline: franceOutline }];
   let zoomLocator = null;
   if (hasParis) {
@@ -108,5 +97,12 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
     }
   }
   const height = Math.max(...frames.map(({ key, top, factor }) => top + bounds[key].bottom * factor)) + 2;
+  if (hasMissing) {
+    const missingBaseline = height - 4;
+    const swatchSize = 6;
+    swatches.push({ x: sidePadding, y: missingBaseline - swatchSize, width: swatchSize, height: swatchSize, color: scale.missingColor });
+    labels.push({ value: language === "fr" ? "Données manquantes" : "Missing data",
+      x: sidePadding + swatchSize + 3, y: missingBaseline, size: annotationSize, align: "left" });
+  }
   return { height, frames, swatches, labels, zoomLocator, colors: values.map(scale.classify) };
 }
