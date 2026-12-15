@@ -1,7 +1,9 @@
 import { mapTextWidth } from "./map-font.mjs?v=20261214-15";
 import { interfaceText } from "./interface.mjs?v=20261214-31";
 
-export const pageWidth = 224;
+const contentWidth = 224;
+export const sideMargin = 4;
+export const pageWidth = contentWidth + 2 * sideMargin;
 export const ink = "#172b3c";
 export const perimeterWidth = 0.35;
 export const departmentBorder = { color: "#0b1020", width: 0.32, opacity: 0.58 };
@@ -39,17 +41,17 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
   if (hasParis && parisOutline) extendBounds(bounds.paris, parisOutline);
   const west = hasParis ? Math.min(bounds.d.left, parisCenter + (bounds.paris.left - parisCenter) * parisZoom) : bounds.d.left;
   const east = hasParis ? Math.max(bounds.d.right, parisCenter + (bounds.paris.right - parisCenter) * parisZoom) : bounds.d.right;
-  const factor = (pageWidth - 2 * sidePadding) / (east - west);
+  const factor = (contentWidth - 2 * sidePadding) / (east - west);
   const mapLeft = sidePadding - west * factor;
   const hasMissing = values.some((value) => !Number.isFinite(value));
   const barTop = 1;
   const barHeight = 7;
   const barBottom = barTop + barHeight;
   const legendSize = 9.5;
-  const missingSize = 7.5;
+  const annotationSize = 8;
   const missingLines = hasMissing ? (language === "fr" ? ["Données", "manquantes"] : ["Missing", "data"]) : [];
-  const missingTextWidth = Math.max(0, ...missingLines.map((line) => mapTextWidth(line, missingSize, false)));
-  const missingTextLeft = pageWidth - sidePadding - missingTextWidth;
+  const missingTextWidth = Math.max(0, ...missingLines.map((line) => mapTextWidth(line, annotationSize, false)));
+  const missingTextLeft = contentWidth - sidePadding - missingTextWidth;
   const missingSwatchLeft = missingTextLeft - 8;
   const barRight = hasMissing ? Math.min(176, missingSwatchLeft - 3) : 176;
   const legendGap = 9;
@@ -77,9 +79,9 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
   }
   if (hasMissing) {
     swatches.push({ x: missingSwatchLeft, y: barTop, width: 6, height: barHeight, color: scale.missingColor });
-    const missingBaseline = barTop + 0.7 * missingSize;
+    const missingBaseline = barTop + 0.7 * annotationSize;
     for (const [i, value] of missingLines.entries()) {
-      labels.push({ value, x: missingTextLeft, y: missingBaseline + (missingSize + 1) * i, size: missingSize, align: "left" });
+      labels.push({ value, x: missingTextLeft, y: missingBaseline + (annotationSize + 1) * i, size: annotationSize, align: "left" });
     }
   }
 
@@ -90,12 +92,12 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
     const insetFactor = factor * parisZoom;
     const insetTop = mapTop + 1 + bounds.paris.top * factor;
     const insetLeft = mapLeft + parisCenter * (factor - insetFactor);
-    const inset = { key: "paris", left: Math.min(insetLeft + 2, pageWidth - 0.5 - bounds.paris.right * insetFactor),
+    const inset = { key: "paris", left: Math.min(insetLeft + 2, contentWidth - 0.5 - bounds.paris.right * insetFactor),
       top: insetTop - bounds.paris.top * insetFactor, factor: insetFactor, outline: parisOutline };
     frames.push(inset);
     labels.push({ value: interfaceText[language === "fr" ? "fr" : "en"].parisInset,
       x: inset.left + bounds.paris.right * inset.factor,
-      y: insetTop - 2.8, size: missingSize, bold: true, align: "right" });
+      y: insetTop - 2.8, size: annotationSize, bold: true, align: "right" });
     if (parisLocator) {
       // Place the inset anchor in the main map's coordinates for the connector.
       zoomLocator = {

@@ -1,5 +1,5 @@
 import { mapFonts, mapTextCodes, mapTextWidth } from "./map-font.mjs?v=20261214-15";
-import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, zoomStroke } from "./map-export-layout.mjs?v=20261215-36";
+import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, sideMargin, zoomStroke } from "./map-export-layout.mjs?v=20261215-37";
 
 const encoder = new TextEncoder();
 const number = (value) => String(Number(value.toFixed(4)));
@@ -79,7 +79,7 @@ export async function createMapPdf(input) {
   const { areas, departmentOutlines = [] } = input;
   const { height, frames, colors, swatches, labels, zoomLocator } = mapExportLayout(input);
   const fonts = await mapFonts();
-  const commands = [`1 g 0 0 ${pageWidth} ${number(height)} re f`];
+  const commands = [`1 g 0 0 ${pageWidth} ${number(height)} re f`, `q 1 0 0 1 ${sideMargin} 0 cm`];
   const pdfColors = colors.map(rgb);
   for (const { key, left, top, factor, outline } of frames) {
     commands.push(`q ${number(factor)} 0 0 ${number(-factor)} ${number(left)} ${number(height - top)} cm`,
@@ -120,5 +120,6 @@ export async function createMapPdf(input) {
     const drawText = `/F${bold ? 2 : 1} ${number(size)} Tf ${matrix} Tm <${hex}> Tj`;
     commands.push(`${rgb(ink)} rg BT ${drawText} ET`);
   }
+  commands.push("Q");
   return makePdf(height, commands, fonts, departmentOutlines.length > 0);
 }

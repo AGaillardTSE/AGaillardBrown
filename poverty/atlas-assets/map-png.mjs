@@ -1,5 +1,5 @@
 import { normalizeMapText } from "./map-font.mjs?v=20261214-15";
-import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, zoomStroke } from "./map-export-layout.mjs?v=20261215-36";
+import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, sideMargin, zoomStroke } from "./map-export-layout.mjs?v=20261215-37";
 
 const pixelsPerPoint = 6;
 const fontFamily = "Atlas Pagella";
@@ -31,6 +31,7 @@ export async function createMapPng(input) {
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.scale(pixelsPerPoint, pixelsPerPoint);
+  ctx.translate(sideMargin, 0);
 
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
