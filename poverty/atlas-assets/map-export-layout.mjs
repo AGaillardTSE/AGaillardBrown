@@ -60,8 +60,8 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
   const missingSwatchLeft = missingTextLeft - swatchSize - 3;
   const legendRightLimit = keyAtRight ? missingSwatchLeft - 4 : contentWidth;
   const barRight = Math.min(176, legendRightLimit);
-  const legendGap = 6;
-  let mapTop = 20;
+  const legendGap = 8;
+  let mapTop = 22;
   if (scale.colors.length) {
     const size = legendSize;
     const widths = scale.labels.map((label) => mapTextWidth(label, size, false));
@@ -95,7 +95,7 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
       top: insetTop - bounds.paris.top * insetFactor, factor: insetFactor, outline: parisOutline };
     frames.push(inset);
     labels.push({ value: interfaceText[language === "fr" ? "fr" : "en"].parisInset,
-      x: inset.left + bounds.paris.right * inset.factor,
+      x: pageWidth - sideMargin - sidePadding,
       y: insetTop - 2.8, size: annotationSize, align: "right" });
     if (parisLocator) {
       // Place the inset anchor in the main map's coordinates for the connector.
