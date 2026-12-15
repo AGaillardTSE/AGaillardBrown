@@ -60,7 +60,7 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
   const legendRightLimit = keyAtRight ? missingSwatchLeft - 4 : contentWidth;
   const barRight = Math.min(176, legendRightLimit);
   const legendGap = 6;
-  let mapTop = 23;
+  let mapTop = 20;
   if (scale.colors.length) {
     const size = legendSize;
     const widths = scale.labels.map((label) => mapTextWidth(label, size, false));
