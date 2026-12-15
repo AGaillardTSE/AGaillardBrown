@@ -61,7 +61,7 @@ export function annualLegend(values, change, palette = levels, language) {
   if (min === max) {
     const label = new Intl.NumberFormat(language, { maximumSignificantDigits: 4 }).format(min);
     return { breaks: [], colors: [palette[Math.floor(palette.length / 2)]],
-      labels: [label, label], count, missingColor };
+      labels: [label, label], min, max, count, missingColor };
   }
   let breaks;
   let colors;
@@ -78,7 +78,7 @@ export function annualLegend(values, change, palette = levels, language) {
     breaks = binsBetween(observed, 12);
     colors = ramp(change ? (negative.length ? declines : increases) : palette, breaks.length + 1);
   }
-  return { breaks, colors, labels: digits([min, ...breaks, max]), count, missingColor };
+  return { breaks, colors, labels: digits([min, ...breaks, max]), min, max, count, missingColor };
 }
 
 function comparisonValues(entry) {

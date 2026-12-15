@@ -1,7 +1,7 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
 import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-3";
 import { interfaceText, departmentText } from "./interface.mjs?v=20261215-41";
-import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261214-7";
+import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261215-46";
 import { parisZoomStroke, strokeParisZoom } from "./map-zoom.mjs?v=20261215-40";
 
 const element = (id) => document.getElementById(id);
@@ -17,6 +17,7 @@ const formats = Object.fromEntries(["fr", "en"].map((key) => [
   {
     number: new Intl.NumberFormat(key, { maximumFractionDigits: 2 }),
     detail: new Intl.NumberFormat(key, { maximumSignificantDigits: 6 }),
+    legend: new Intl.NumberFormat(key, { maximumFractionDigits: 3 }),
     slope: new Intl.NumberFormat(key, { maximumSignificantDigits: 4, signDisplay: "exceptZero" }),
     rSquared: new Intl.NumberFormat(key, { minimumFractionDigits: 3, maximumFractionDigits: 3 }),
   },
@@ -439,7 +440,9 @@ async function start() {
       const change = state.mode === "change";
       const periodLabel = change ? copy.changePeriod(state.start, state.year) : copy.levelPeriod(state.year);
       const palette = legends.level2023[state.variable]?.colors;
-      const scale = pdfScale(entry.legend ?? annualLegend(entry.values, change, palette, language));
+      const legend = entry.legend ?? annualLegend(entry.values, change, palette, language);
+      const tickValues = [legend.min, ...legend.breaks, legend.max];
+      const scale = pdfScale({ ...legend, labels: legend.labels.map((label, index) => formatLegendTick(label, tickValues[index])) });
       const unit = baseUnitLabel(entry.baseUnit,
         entry.baseUnitEn ?? (entry.unit === entry.baseUnit ? entry.unitEn : null));
       const mapLabel = `${indicatorLabel(state.variable)} (${unit})`;
@@ -879,6 +882,11 @@ function baseUnitLabel(unit, unitEn) {
 
 function formatValue(value, unit, unitEn) {
   return Number.isFinite(value) ? `${formats[language].detail.format(value)} ${shortUnit(unit, unitEn)}` : text().missing;
+}
+
+function formatLegendTick(label, value) {
+  if (!/[.,]\d{4,}$/u.test(label) || !Number.isFinite(value)) return label;
+  return formats[language].legend.format(Math.abs(value) < 0.0005 ? 0 : value);
 }
 
 function drawLegend(container, scale, unit, label) {
