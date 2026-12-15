@@ -96,6 +96,7 @@ h2 { margin: 0; font-family: Georgia, serif; font-weight: 500; font-size: 1.53re
 .map-export-status { margin: 0 0 10px; color: var(--muted); font-size: .85rem; }
 .map-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 13px; }
 .map-design { display: flex; flex: 0 0 100%; flex-wrap: wrap; align-items: center; gap: 3px 14px; }
+.map-design-label { color: var(--ink-soft); font-size: .8rem; font-weight: 650; }
 .map-design .correlation-switch { min-height: 34px; font-size: .8rem; }
 .map-design .correlation-switch:has(input:disabled) { opacity: .52; cursor: default; }
 .map-export-key { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; color: var(--ink-soft); font-size: .8rem; font-weight: 650; }

@@ -1,6 +1,6 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
 import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-3";
-import { interfaceText, departmentText } from "./interface.mjs?v=20261215-40";
+import { interfaceText, departmentText } from "./interface.mjs?v=20261215-41";
 import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261214-7";
 import { parisZoomStroke, strokeParisZoom } from "./map-zoom.mjs?v=20261215-40";
 
