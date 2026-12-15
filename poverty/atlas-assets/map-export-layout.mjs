@@ -1,39 +1,54 @@
 import { mapTextWidth } from "./map-font.mjs?v=20261214-15";
 
 export const pageWidth = 224;
-export const margin = 5;
 export const ink = "#172b3c";
-export const border = "#0b1020";
-export const borderOpacity = 0.58;
-export const borderWidth = 0.32;
-export const parisLift = 3;
+export const franceOutlineWidth = 0.35;
+export const departmentBorder = { color: "#0b1020", width: 0.32, opacity: 0.58 };
+const sidePadding = 1.5;
+const parisLift = 3;
+const parisZoom = 1.1;
+const parisCenter = 574;
 
-export function mapExportLayout({ areas, outlines, values, scale, map, language }) {
+function extendBounds(extent, path) {
+  const coordinates = path.match(/-?\d+(?:\.\d+)?/g);
+  for (let i = 0; i < coordinates.length; i += 2) {
+    const x = Number(coordinates[i]);
+    const y = Number(coordinates[i + 1]);
+    extent.left = Math.min(extent.left, x);
+    extent.right = Math.max(extent.right, x);
+    extent.top = Math.min(extent.top, y);
+    extent.bottom = Math.max(extent.bottom, y);
+  }
+}
+
+export function mapExportLayout({ areas, franceOutline, values, scale, language }) {
   if (areas.length !== values.length) throw new RangeError("Exported map values do not match the map geometry.");
   const swatches = [];
   const labels = [];
-  const factor = (pageWidth - 2 * margin) / map.width;
-  let shapeTop = Infinity;
-  let shapeBottom = -Infinity;
-  for (const { d, paris } of [...areas, ...outlines]) {
-    for (const path of [d, paris]) {
-      if (!path) continue;
-      const coordinates = path.match(/-?\d+(?:\.\d+)?/g);
-      for (let i = 1; i < coordinates.length; i += 2) {
-        const y = Number(coordinates[i]);
-        shapeTop = Math.min(shapeTop, y);
-        shapeBottom = Math.max(shapeBottom, y);
-      }
+  const bounds = {};
+  for (const key of ["d", "paris"]) {
+    const extent = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+    for (const area of areas) {
+      if (area[key]) extendBounds(extent, area[key]);
     }
+    bounds[key] = extent;
   }
+  extendBounds(bounds.d, franceOutline);
+  const hasParis = Number.isFinite(bounds.paris.top);
+  const west = hasParis ? Math.min(bounds.d.left, parisCenter + (bounds.paris.left - parisCenter) * parisZoom) : bounds.d.left;
+  const east = hasParis ? Math.max(bounds.d.right, parisCenter + (bounds.paris.right - parisCenter) * parisZoom) : bounds.d.right;
+  const factor = (pageWidth - 2 * sidePadding) / (east - west);
+  const mapLeft = sidePadding - west * factor;
+  const hasMissing = values.some((value) => !Number.isFinite(value));
   const barTop = 1;
   const barHeight = 7;
-  const barRight = 176;
+  const barRight = hasMissing && language === "fr" ? 170 : 176;
   const barBottom = barTop + barHeight;
+  const legendSize = 9.5;
   const legendGap = 9;
-  let mapTop = 21;
+  let mapTop = 23;
   if (scale.colors.length) {
-    const size = 9.5;
+    const size = legendSize;
     const widths = scale.labels.map((label) => mapTextWidth(label, size, true));
     const widest = Math.max(...widths);
     const angle = widest > 32 ? Math.PI / 3 : Math.PI / 4;
@@ -41,7 +56,7 @@ export function mapExportLayout({ areas, outlines, values, scale, map, language 
     const labelY = barBottom + 6;
     const left = widths.slice(0, bins).reduce((edge, width, i) => {
       const fraction = i / bins;
-      const minimumX = margin + 4 + width * Math.cos(angle);
+      const minimumX = 9 + width * Math.cos(angle);
       return Math.max(edge, (minimumX - fraction * barRight) / (1 - fraction));
     }, 19);
     const binWidth = (barRight - left) / bins;
@@ -51,20 +66,26 @@ export function mapExportLayout({ areas, outlines, values, scale, map, language 
     for (const [i, value] of scale.labels.entries()) {
       labels.push({ value, x: left + i * binWidth + 1.5, y: labelY, size, bold: true, align: "right", angle });
     }
-    mapTop = Math.max(mapTop, Math.ceil(labelY + widest * Math.sin(angle) + legendGap - shapeTop * factor));
+    mapTop = Math.max(mapTop, Math.ceil(labelY + widest * Math.sin(angle) + legendGap - bounds.d.top * factor));
   }
-  if (values.some((value) => !Number.isFinite(value))) {
-    const x = barRight + 3;
-    swatches.push({ x, y: barTop, width: 6, height: barHeight, color: scale.missingColor });
+  if (hasMissing) {
     const lines = language === "fr" ? ["Données", "manquantes"] : ["Missing", "data"];
+    const right = pageWidth - sidePadding;
+    const swatchX = right - mapTextWidth(lines[0], legendSize, false) - 8;
+    swatches.push({ x: swatchX, y: barTop, width: 6, height: barHeight, color: scale.missingColor });
     for (const [i, value] of lines.entries()) {
-      labels.push({ value, x: x + 8, y: barBottom - 1 + 8 * i, size: 6.5, align: "left" });
+      labels.push({ value, x: right, y: barBottom + 1 + 13 * i, size: legendSize, align: "right" });
     }
   }
 
-  const height = mapTop + shapeBottom * factor + 2;
-  if (areas.some((area) => area.paris)) {
-    labels.push({ value: "Paris", x: margin + 574 * factor, y: mapTop + 43 * factor - parisLift, size: 7.8, bold: true });
+  const frames = [{ key: "d", left: mapLeft, top: mapTop, factor }];
+  if (hasParis) {
+    // Enlarge the inset around its horizontal center and top edge.
+    const insetFactor = factor * parisZoom;
+    frames.push({ key: "paris", left: mapLeft + parisCenter * (factor - insetFactor),
+      top: mapTop - parisLift + bounds.paris.top * (factor - insetFactor), factor: insetFactor });
+    labels.push({ value: "Paris", x: mapLeft + parisCenter * factor, y: mapTop + 43 * factor - parisLift, size: legendSize, bold: true });
   }
-  return { height, mapTop, factor, swatches, labels, colors: values.map(scale.classify) };
+  const height = Math.max(...frames.map(({ key, top, factor }) => top + bounds[key].bottom * factor)) + 2;
+  return { height, frames, swatches, labels, colors: values.map(scale.classify) };
 }

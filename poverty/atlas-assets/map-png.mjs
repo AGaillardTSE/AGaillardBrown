@@ -1,5 +1,5 @@
 import { normalizeMapText } from "./map-font.mjs?v=20261214-15";
-import { border, borderOpacity, borderWidth, ink, mapExportLayout, margin, pageWidth, parisLift } from "./map-export-layout.mjs?v=20261214-19";
+import { departmentBorder, franceOutlineWidth, ink, mapExportLayout, pageWidth } from "./map-export-layout.mjs?v=20261214-22";
 
 const pixelsPerPoint = 6;
 const fontFamily = "Atlas Pagella";
@@ -19,8 +19,8 @@ function loadFonts() {
 }
 
 export async function createMapPng(input) {
-  const { areas, outlines } = input;
-  const { height, factor, mapTop, colors, swatches, labels } = mapExportLayout(input);
+  const { areas, franceOutline, departmentOutlines = [] } = input;
+  const { height, frames, colors, swatches, labels } = mapExportLayout(input);
   await loadFonts();
 
   const canvas = document.createElement("canvas");
@@ -34,9 +34,9 @@ export async function createMapPng(input) {
 
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-  for (const [key, lift] of [["d", 0], ["paris", parisLift]]) {
+  for (const { key, left, top, factor } of frames) {
     ctx.save();
-    ctx.translate(margin, mapTop - lift);
+    ctx.translate(left, top);
     ctx.scale(factor, factor);
     ctx.lineWidth = 0.65;
     for (const [i, area] of areas.entries()) {
@@ -46,14 +46,23 @@ export async function createMapPng(input) {
       ctx.fill(path, "evenodd");
       ctx.stroke(path);
     }
-    const departmentPaths = new Path2D();
-    for (const area of outlines) {
-      if (area[key]) departmentPaths.addPath(new Path2D(area[key]));
+    if (departmentOutlines.length) {
+      const departmentPaths = new Path2D();
+      for (const area of departmentOutlines) {
+        if (area[key]) departmentPaths.addPath(new Path2D(area[key]));
+      }
+      ctx.save();
+      ctx.globalAlpha = departmentBorder.opacity;
+      ctx.strokeStyle = departmentBorder.color;
+      ctx.lineWidth = departmentBorder.width / factor;
+      ctx.stroke(departmentPaths);
+      ctx.restore();
     }
-    ctx.globalAlpha = borderOpacity;
-    ctx.strokeStyle = border;
-    ctx.lineWidth = borderWidth / factor;
-    ctx.stroke(departmentPaths);
+    if (key === "d") {
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = franceOutlineWidth / factor;
+      ctx.stroke(new Path2D(franceOutline));
+    }
     ctx.restore();
   }
 

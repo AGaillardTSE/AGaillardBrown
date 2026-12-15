@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0b1020">
   <title>Atlas Extreme Poverty in Wealthy Nations: Evidence from France</title>
   <link rel="stylesheet" href="./atlas-assets/style.css?v=20261214-15">
-  <script type="module" src="./atlas-assets/atlas.mjs?v=20261214-19"></script>
+  <script type="module" src="./atlas-assets/atlas.mjs?v=20261214-23"></script>
 </head>
 <body>
   <header class="masthead">
@@ -91,6 +91,11 @@
                 <button type="button" id="compare" data-text="compare" aria-pressed="true">Côte à côte</button>
                 <button type="button" id="overlay" data-text="overlay" aria-pressed="false">Superposition</button>
               </div>
+              <label class="correlation-switch">
+                <input type="checkbox" role="switch" id="department-borders-toggle" aria-controls="map-a map-b map-overlay" checked>
+                <span class="switch-track" aria-hidden="true"></span>
+                <span data-text="departmentBorders">Limites départementales</span>
+              </label>
               <label class="correlation-switch">
                 <input type="checkbox" role="switch" id="correlation-toggle" aria-controls="chart-panel" checked>
                 <span class="switch-track" aria-hidden="true"></span>

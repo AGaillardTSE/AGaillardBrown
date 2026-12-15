@@ -1,5 +1,5 @@
 import { mapFonts, mapTextCodes, mapTextWidth } from "./map-font.mjs?v=20261214-15";
-import { border, borderOpacity, borderWidth, ink, mapExportLayout, margin, pageWidth, parisLift } from "./map-export-layout.mjs?v=20261214-19";
+import { departmentBorder, franceOutlineWidth, ink, mapExportLayout, pageWidth } from "./map-export-layout.mjs?v=20261214-22";
 
 const encoder = new TextEncoder();
 const number = (value) => String(Number(value.toFixed(4)));
@@ -18,17 +18,17 @@ function polygon(path) {
   }).join("\n");
 }
 
-async function makePdf(height, commands, fonts) {
+async function makePdf(height, commands, fonts, drawDepartmentBorders) {
   const raw = encoder.encode(commands.join("\n"));
   const compressed = typeof CompressionStream === "function";
   const stream = compressed
     ? new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer())
     : raw;
-  const outlineState = 5 + 3 * fonts.length;
+  const borderState = drawDepartmentBorders ? ` /ExtGState << /DeptBorder ${5 + 3 * fonts.length} 0 R >>` : "";
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${number(height)}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 8 0 R >> /ExtGState << /DeptBorder ${outlineState} 0 R >> >> >>`,
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${number(height)}] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 8 0 R >>${borderState} >> >>`,
     { bytes: stream, attributes: compressed ? " /Filter /FlateDecode" : "" },
   ];
   for (const { name, widths, bbox, ascent, descent, capHeight, stemV, bytes, lengths } of fonts) {
@@ -39,7 +39,7 @@ async function makePdf(height, commands, fonts) {
       { bytes, attributes: ` /Length1 ${lengths[0]} /Length2 ${lengths[1]} /Length3 ${lengths[2]}` },
     );
   }
-  objects.push(`<< /Type /ExtGState /CA ${borderOpacity} >>`);
+  if (drawDepartmentBorders) objects.push(`<< /Type /ExtGState /CA ${departmentBorder.opacity} >>`);
   const chunks = [];
   const offsets = [];
   let size = 0;
@@ -76,22 +76,28 @@ async function makePdf(height, commands, fonts) {
 }
 
 export async function createMapPdf(input) {
-  const { areas, outlines } = input;
-  const { height, factor, mapTop, colors, swatches, labels } = mapExportLayout(input);
+  const { areas, franceOutline, departmentOutlines = [] } = input;
+  const { height, frames, colors, swatches, labels } = mapExportLayout(input);
   const fonts = await mapFonts();
   const commands = [`1 g 0 0 ${pageWidth} ${number(height)} re f`];
   const pdfColors = colors.map(rgb);
-  for (const [key, lift] of [["d", 0], ["paris", parisLift]]) {
-    commands.push(`q ${number(factor)} 0 0 ${number(-factor)} ${margin} ${number(height - mapTop + lift)} cm`,
+  for (const { key, left, top, factor } of frames) {
+    commands.push(`q ${number(factor)} 0 0 ${number(-factor)} ${number(left)} ${number(height - top)} cm`,
       "1 J 1 j 0.65 w");
     for (const [i, area] of areas.entries()) {
       if (area[key]) commands.push(`${pdfColors[i]} rg ${pdfColors[i]} RG`, polygon(area[key]), "B*");
     }
-    commands.push(`/DeptBorder gs ${rgb(border)} RG ${number(borderWidth / factor)} w`);
-    for (const area of outlines) {
-      if (area[key]) commands.push(polygon(area[key]));
+    if (departmentOutlines.length) {
+      commands.push(`q /DeptBorder gs ${rgb(departmentBorder.color)} RG ${number(departmentBorder.width / factor)} w`);
+      for (const area of departmentOutlines) {
+        if (area[key]) commands.push(polygon(area[key]));
+      }
+      commands.push("S Q");
     }
-    commands.push("S Q");
+    if (key === "d") {
+      commands.push(`${rgb(ink)} RG ${number(franceOutlineWidth / factor)} w`, polygon(franceOutline), "S");
+    }
+    commands.push("Q");
   }
   for (const { x, y, width, height: barHeight, color } of swatches) {
     commands.push(`${rgb(color)} rg ${number(x)} ${number(height - y - barHeight)} ${number(width)} ${barHeight} re f`);
@@ -106,5 +112,5 @@ export async function createMapPdf(input) {
     const drawText = `/F${bold ? 2 : 1} ${number(size)} Tf ${matrix} Tm <${hex}> Tj`;
     commands.push(`${rgb(ink)} rg BT ${drawText} ET`);
   }
-  return makePdf(height, commands, fonts);
+  return makePdf(height, commands, fonts, departmentOutlines.length > 0);
 }
