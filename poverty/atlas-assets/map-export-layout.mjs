@@ -43,9 +43,13 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, values, sc
   const hasMissing = values.some((value) => !Number.isFinite(value));
   const barTop = 1;
   const barHeight = 7;
-  const barRight = hasMissing && language === "fr" ? 170 : 176;
   const barBottom = barTop + barHeight;
   const legendSize = 9.5;
+  const missingLines = hasMissing ? (language === "fr" ? ["Données", "manquantes"] : ["Missing", "data"]) : [];
+  const missingTextWidth = Math.max(0, ...missingLines.map((line) => mapTextWidth(line, legendSize, false)));
+  const missingTextLeft = pageWidth - sidePadding - missingTextWidth;
+  const missingSwatchLeft = missingTextLeft - 8;
+  const barRight = hasMissing ? Math.min(176, missingSwatchLeft - 3) : 176;
   const legendGap = 9;
   let mapTop = 23;
   if (scale.colors.length) {
@@ -70,12 +74,9 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, values, sc
     mapTop = Math.max(mapTop, Math.ceil(labelY + widest * Math.sin(angle) + legendGap - bounds.d.top * factor));
   }
   if (hasMissing) {
-    const lines = language === "fr" ? ["Données", "manquantes"] : ["Missing", "data"];
-    const right = pageWidth - sidePadding;
-    const swatchX = right - mapTextWidth(lines[0], legendSize, false) - 8;
-    swatches.push({ x: swatchX, y: barTop, width: 6, height: barHeight, color: scale.missingColor });
-    for (const [i, value] of lines.entries()) {
-      labels.push({ value, x: right, y: barBottom + 1 + 10.5 * i, size: legendSize, align: "right" });
+    swatches.push({ x: missingSwatchLeft, y: barTop, width: 6, height: barHeight, color: scale.missingColor });
+    for (const [i, value] of missingLines.entries()) {
+      labels.push({ value, x: missingTextLeft, y: barBottom + 1 + 10.5 * i, size: legendSize, align: "left" });
     }
   }
 
@@ -83,10 +84,11 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, values, sc
   if (hasParis) {
     // Enlarge the inset around its horizontal center and top edge.
     const insetFactor = factor * parisZoom;
+    const insetTop = mapTop - parisLift + bounds.paris.top * factor;
     frames.push({ key: "paris", left: mapLeft + parisCenter * (factor - insetFactor),
-      top: mapTop - parisLift + bounds.paris.top * (factor - insetFactor), factor: insetFactor, outline: parisOutline });
-    labels.push({ value: "Paris", x: mapLeft + parisCenter * factor - 3.5,
-      y: mapTop + 43 * factor - parisLift + 1.2, size: legendSize, bold: true });
+      top: insetTop - bounds.paris.top * insetFactor, factor: insetFactor, outline: parisOutline });
+    labels.push({ value: "Paris", x: mapLeft + parisCenter * factor - 7.5,
+      y: insetTop - 0.4, size: legendSize, bold: true });
   }
   const height = Math.max(...frames.map(({ key, top, factor }) => top + bounds[key].bottom * factor)) + 2;
   return { height, frames, swatches, labels, colors: values.map(scale.classify) };

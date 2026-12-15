@@ -130,7 +130,7 @@ async function start() {
     departmentOutlines.main.addPath(new Path2D(department.d));
     if (department.paris) departmentOutlines.inset.addPath(new Path2D(department.paris));
   }
-  const nationalOutlines = { main: new Path2D(franceOutline), inset: null };
+  const nationalOutlines = { main: new Path2D(franceOutline), inset: new Path2D(parisOutline) };
   const names = areas.map(({ id, name }) => `${name} (${id})`);
   const indexByName = new Map(names.map((name, index) => [name, index]));
   const indexByCode = new Map(areas.map(({ id }, index) => [String(id), index]));
@@ -639,10 +639,10 @@ async function start() {
           values: entry.values, scale: entry.scale, language: entry.language };
         let file;
         if (format === "png") {
-          const { createMapPng } = await import("./map-png.mjs?v=20261214-25");
+          const { createMapPng } = await import("./map-png.mjs?v=20261214-26");
           file = await createMapPng(input);
         } else {
-          const { createMapPdf } = await import("./map-pdf.mjs?v=20261214-25");
+          const { createMapPdf } = await import("./map-pdf.mjs?v=20261214-26");
           file = new Blob([await createMapPdf(input)], { type: "application/pdf" });
         }
         const url = URL.createObjectURL(file);
