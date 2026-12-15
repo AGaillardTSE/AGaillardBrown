@@ -6,8 +6,8 @@
   <meta name="description" content="Comparez les indicateurs locaux par bassin de vie ou département en France métropolitaine.">
   <meta name="theme-color" content="#0b1020">
   <title>Atlas Extreme Poverty in Wealthy Nations: Evidence from France</title>
-  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261214-15">
-  <script type="module" src="./atlas-assets/atlas.mjs?v=20261214-23"></script>
+  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261214-24">
+  <script type="module" src="./atlas-assets/atlas.mjs?v=20261214-25"></script>
 </head>
 <body>
   <header class="masthead">
@@ -96,11 +96,6 @@
                 <span class="switch-track" aria-hidden="true"></span>
                 <span data-text="departmentBorders">Limites départementales</span>
               </label>
-              <label class="correlation-switch">
-                <input type="checkbox" role="switch" id="correlation-toggle" aria-controls="chart-panel" checked>
-                <span class="switch-track" aria-hidden="true"></span>
-                <span data-text="correlation">Corrélation</span>
-              </label>
             </div>
           </header>
           <p id="map-export-status" class="map-export-status" role="status" hidden></p>
@@ -153,6 +148,7 @@
             <span class="missing-key" aria-hidden="true"></span>
             <span id="missing-b-hatch" class="missing-key hatched" aria-hidden="true" hidden></span>
             <span data-text="missing">Donnée manquante</span>
+            <button type="button" class="subtle chart-reopen" id="show-correlation" aria-controls="chart-panel" data-text="showCorrelation" hidden>Afficher la corrélation</button>
           </div>
           <footer class="map-footnote" aria-labelledby="sources-title">
             <h3 id="sources-title" data-text="notes">Données et méthode</h3>
@@ -167,6 +163,7 @@
           <header class="panel-header">
             <h2 id="chart-title" data-text="correlation">Corrélation</h2>
             <span class="common-count" id="common-count"></span>
+            <button type="button" class="chart-close" id="close-correlation" aria-label="Fermer le graphique de corrélation" data-aria="closeCorrelation">×</button>
           </header>
           <div class="chart-controls">
             <label class="correlation-switch population-switch">

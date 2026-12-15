@@ -1,5 +1,5 @@
 import { mapFonts, mapTextCodes, mapTextWidth } from "./map-font.mjs?v=20261214-15";
-import { departmentBorder, franceOutlineWidth, ink, mapExportLayout, pageWidth } from "./map-export-layout.mjs?v=20261214-22";
+import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth } from "./map-export-layout.mjs?v=20261214-25";
 
 const encoder = new TextEncoder();
 const number = (value) => String(Number(value.toFixed(4)));
@@ -76,12 +76,12 @@ async function makePdf(height, commands, fonts, drawDepartmentBorders) {
 }
 
 export async function createMapPdf(input) {
-  const { areas, franceOutline, departmentOutlines = [] } = input;
+  const { areas, departmentOutlines = [] } = input;
   const { height, frames, colors, swatches, labels } = mapExportLayout(input);
   const fonts = await mapFonts();
   const commands = [`1 g 0 0 ${pageWidth} ${number(height)} re f`];
   const pdfColors = colors.map(rgb);
-  for (const { key, left, top, factor } of frames) {
+  for (const { key, left, top, factor, outline } of frames) {
     commands.push(`q ${number(factor)} 0 0 ${number(-factor)} ${number(left)} ${number(height - top)} cm`,
       "1 J 1 j 0.65 w");
     for (const [i, area] of areas.entries()) {
@@ -94,8 +94,8 @@ export async function createMapPdf(input) {
       }
       commands.push("S Q");
     }
-    if (key === "d") {
-      commands.push(`${rgb(ink)} RG ${number(franceOutlineWidth / factor)} w`, polygon(franceOutline), "S");
+    if (outline) {
+      commands.push(`${rgb(ink)} RG ${number(perimeterWidth / factor)} w`, polygon(outline), "S");
     }
     commands.push("Q");
   }

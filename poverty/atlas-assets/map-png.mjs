@@ -1,5 +1,5 @@
 import { normalizeMapText } from "./map-font.mjs?v=20261214-15";
-import { departmentBorder, franceOutlineWidth, ink, mapExportLayout, pageWidth } from "./map-export-layout.mjs?v=20261214-22";
+import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth } from "./map-export-layout.mjs?v=20261214-25";
 
 const pixelsPerPoint = 6;
 const fontFamily = "Atlas Pagella";
@@ -19,7 +19,7 @@ function loadFonts() {
 }
 
 export async function createMapPng(input) {
-  const { areas, franceOutline, departmentOutlines = [] } = input;
+  const { areas, departmentOutlines = [] } = input;
   const { height, frames, colors, swatches, labels } = mapExportLayout(input);
   await loadFonts();
 
@@ -34,7 +34,7 @@ export async function createMapPng(input) {
 
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-  for (const { key, left, top, factor } of frames) {
+  for (const { key, left, top, factor, outline } of frames) {
     ctx.save();
     ctx.translate(left, top);
     ctx.scale(factor, factor);
@@ -58,10 +58,10 @@ export async function createMapPng(input) {
       ctx.stroke(departmentPaths);
       ctx.restore();
     }
-    if (key === "d") {
+    if (outline) {
       ctx.strokeStyle = ink;
-      ctx.lineWidth = franceOutlineWidth / factor;
-      ctx.stroke(new Path2D(franceOutline));
+      ctx.lineWidth = perimeterWidth / factor;
+      ctx.stroke(new Path2D(outline));
     }
     ctx.restore();
   }

@@ -141,6 +141,10 @@ input[type=range] { width: 100%; accent-color: var(--pink-dark); cursor: ew-resi
 .map-footnote { margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line); color: var(--muted); font-size: .84rem; line-height: 1.45; }
 .map-footnote h3 { margin: 0 0 4px; color: var(--ink); font-size: .91rem; }
 .map-footnote p { margin: 3px 0; }
+.chart-panel .panel-header { position: relative; min-height: 28px; padding-inline-end: 36px; }
+.chart-close { position: absolute; inset-block-start: 0; inset-inline-end: 0; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 1.25rem; line-height: 1; }
+.chart-close:hover { background: var(--paper); color: var(--pink-dark); }
+.chart-reopen { margin-inline-start: auto; min-height: 30px; padding: 4px 8px; font-size: .82rem; }
 .common-count { color: var(--ink-soft); background: color-mix(in srgb, var(--cyan) 13%, transparent); padding: 6px 9px; border-radius: 8px; font-size: .83rem; font-weight: 630; white-space: nowrap; }
 .chart-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 11px; margin-bottom: 5px; }
 .chart-controls .correlation-switch { min-height: 33px; font-size: .81rem; }

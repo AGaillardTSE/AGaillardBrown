@@ -1,6 +1,6 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
 import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-3";
-import { interfaceText, departmentText } from "./interface.mjs?v=20261214-22";
+import { interfaceText, departmentText } from "./interface.mjs?v=20261214-24";
 import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261214-7";
 
 const element = (id) => document.getElementById(id);
@@ -51,7 +51,8 @@ const scatter = element("scatter");
 const opacity = element("opacity");
 const hatchB = element("hatch-b");
 const chartPanel = element("chart-panel");
-const correlationToggle = element("correlation-toggle");
+const closeCorrelation = element("close-correlation");
+const reopenCorrelation = element("show-correlation");
 const departmentBordersToggle = element("department-borders-toggle");
 const populationWeighting = element("population-weighting");
 const logBoth = element("log-both");
@@ -83,7 +84,7 @@ async function readData(file) {
 }
 
 async function start() {
-  const [data, legends, basinPopulation, basinIndex, { d: franceOutline }] = await Promise.all([
+  const [data, legends, basinPopulation, basinIndex, { d: franceOutline, paris: parisOutline }] = await Promise.all([
     departmentView ? "department-atlas.json" : "atlas-start.json", "legendes.json",
     departmentView ? null : "population.json",
     departmentView ? null : "series-index.json",
@@ -100,7 +101,8 @@ async function start() {
     throw new Error("Les cartes et les séries ne contiennent pas les mêmes territoires.");
   }
   if (map.width !== mapWidth || map.height !== mapHeight || !Number.isFinite(map.metersPerUnit) ||
-      map.metersPerUnit <= 0 || outlines.length !== 96 || typeof franceOutline !== "string" || !franceOutline) {
+      map.metersPerUnit <= 0 || outlines.length !== 96 ||
+      ![franceOutline, parisOutline].every((path) => typeof path === "string" && path.length)) {
     throw new Error("Le fond de carte est incomplet.");
   }
   if (population.areas.length !== areas.length || population.areas.some((area, index) =>
@@ -453,7 +455,7 @@ async function start() {
 
   function showCorrelation(visible) {
     chartPanel.hidden = !visible;
-    correlationToggle.checked = visible;
+    reopenCorrelation.hidden = visible;
     element("dashboard").classList.toggle("split", visible);
     if (!visible) chartPoints = [];
   }
@@ -633,14 +635,14 @@ async function start() {
       exportStatus.hidden = false;
       exportStatus.textContent = text().mapExportPreparing(format.toUpperCase());
       try {
-        const input = { areas, franceOutline, departmentOutlines: exportOutlines,
+        const input = { areas, franceOutline, parisOutline, departmentOutlines: exportOutlines,
           values: entry.values, scale: entry.scale, language: entry.language };
         let file;
         if (format === "png") {
-          const { createMapPng } = await import("./map-png.mjs?v=20261214-22");
+          const { createMapPng } = await import("./map-png.mjs?v=20261214-25");
           file = await createMapPng(input);
         } else {
-          const { createMapPdf } = await import("./map-pdf.mjs?v=20261214-22");
+          const { createMapPdf } = await import("./map-pdf.mjs?v=20261214-25");
           file = new Blob([await createMapPdf(input)], { type: "application/pdf" });
         }
         const url = URL.createObjectURL(file);
@@ -672,13 +674,18 @@ async function start() {
     history.replaceState(null, "", url);
     scheduleDraw();
   });
-  correlationToggle.addEventListener("change", () => {
-    const visible = correlationToggle.checked;
-    showCorrelation(visible);
+  closeCorrelation.addEventListener("click", () => {
+    showCorrelation(false);
     scheduleDraw();
-    if (visible && chartPanel.getBoundingClientRect().top >= window.innerHeight) {
+    reopenCorrelation.focus({ preventScroll: true });
+  });
+  reopenCorrelation.addEventListener("click", () => {
+    showCorrelation(true);
+    scheduleDraw();
+    if (chartPanel.getBoundingClientRect().top >= window.innerHeight) {
       chartPanel.scrollIntoView({ block: "start" });
     }
+    closeCorrelation.focus({ preventScroll: true });
   });
   populationWeighting.addEventListener("change", updateChart);
   logBoth.addEventListener("change", updateChart);
