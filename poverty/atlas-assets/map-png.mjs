@@ -1,5 +1,5 @@
 import { normalizeMapText } from "./map-font.mjs?v=20261214-15";
-import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth } from "./map-export-layout.mjs?v=20261214-27";
+import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, zoomStroke } from "./map-export-layout.mjs?v=20261214-28";
 
 const pixelsPerPoint = 6;
 const fontFamily = "Atlas Pagella";
@@ -20,7 +20,7 @@ function loadFonts() {
 
 export async function createMapPng(input) {
   const { areas, departmentOutlines = [] } = input;
-  const { height, frames, colors, swatches, labels } = mapExportLayout(input);
+  const { height, frames, colors, swatches, labels, zoomLocator } = mapExportLayout(input);
   await loadFonts();
 
   const canvas = document.createElement("canvas");
@@ -64,6 +64,19 @@ export async function createMapPng(input) {
       ctx.stroke(new Path2D(outline));
     }
     ctx.restore();
+  }
+  if (zoomLocator) {
+    const { left, top, size, insetX, insetY } = zoomLocator;
+    ctx.beginPath();
+    ctx.rect(left, top, size, size);
+    ctx.moveTo(left + size, top + size / 2);
+    ctx.lineTo(insetX, insetY);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = zoomStroke.haloWidth;
+    ctx.stroke();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = zoomStroke.width;
+    ctx.stroke();
   }
 
   for (const { x, y, width, height: barHeight, color } of swatches) {

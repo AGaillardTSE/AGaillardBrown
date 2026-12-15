@@ -1,5 +1,5 @@
 import { mapFonts, mapTextCodes, mapTextWidth } from "./map-font.mjs?v=20261214-15";
-import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth } from "./map-export-layout.mjs?v=20261214-27";
+import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, zoomStroke } from "./map-export-layout.mjs?v=20261214-28";
 
 const encoder = new TextEncoder();
 const number = (value) => String(Number(value.toFixed(4)));
@@ -77,7 +77,7 @@ async function makePdf(height, commands, fonts, drawDepartmentBorders) {
 
 export async function createMapPdf(input) {
   const { areas, departmentOutlines = [] } = input;
-  const { height, frames, colors, swatches, labels } = mapExportLayout(input);
+  const { height, frames, colors, swatches, labels, zoomLocator } = mapExportLayout(input);
   const fonts = await mapFonts();
   const commands = [`1 g 0 0 ${pageWidth} ${number(height)} re f`];
   const pdfColors = colors.map(rgb);
@@ -98,6 +98,13 @@ export async function createMapPdf(input) {
       commands.push(`${rgb(ink)} RG ${number(perimeterWidth / factor)} w`, polygon(outline), "S");
     }
     commands.push("Q");
+  }
+  if (zoomLocator) {
+    const { left, top, size, insetX, insetY } = zoomLocator;
+    const path = `${number(left)} ${number(height - top - size)} ${number(size)} ${number(size)} re\n` +
+      `${number(left + size)} ${number(height - top - size / 2)} m ${number(insetX)} ${number(height - insetY)} l`;
+    commands.push(`q 1 J 1 j 1 G ${zoomStroke.haloWidth} w`, path, "S",
+      `${rgb(ink)} RG ${zoomStroke.width} w`, path, "S Q");
   }
   for (const { x, y, width, height: barHeight, color } of swatches) {
     commands.push(`${rgb(color)} rg ${number(x)} ${number(height - y - barHeight)} ${number(width)} ${barHeight} re f`);

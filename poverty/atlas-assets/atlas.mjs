@@ -1,6 +1,6 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
 import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-3";
-import { interfaceText, departmentText } from "./interface.mjs?v=20261214-24";
+import { interfaceText, departmentText } from "./interface.mjs?v=20261214-28";
 import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261214-7";
 
 const element = (id) => document.getElementById(id);
@@ -54,6 +54,7 @@ const chartPanel = element("chart-panel");
 const closeCorrelation = element("close-correlation");
 const reopenCorrelation = element("show-correlation");
 const departmentBordersToggle = element("department-borders-toggle");
+const parisZoomToggle = element("paris-zoom-toggle");
 const populationWeighting = element("population-weighting");
 const logBoth = element("log-both");
 const mapTooltip = element("map-tooltip");
@@ -84,7 +85,7 @@ async function readData(file) {
 }
 
 async function start() {
-  const [data, legends, basinPopulation, basinIndex, { d: franceOutline, paris: parisOutline }] = await Promise.all([
+  const [data, legends, basinPopulation, basinIndex, { d: franceOutline, paris: parisOutline, parisLocator }] = await Promise.all([
     departmentView ? "department-atlas.json" : "atlas-start.json", "legendes.json",
     departmentView ? null : "population.json",
     departmentView ? null : "series-index.json",
@@ -102,7 +103,9 @@ async function start() {
   }
   if (map.width !== mapWidth || map.height !== mapHeight || !Number.isFinite(map.metersPerUnit) ||
       map.metersPerUnit <= 0 || outlines.length !== 96 ||
-      ![franceOutline, parisOutline].every((path) => typeof path === "string" && path.length)) {
+      ![franceOutline, parisOutline].every((path) => typeof path === "string" && path.length) ||
+      !["left", "top", "size", "insetX", "insetY"].every((key) => Number.isFinite(parisLocator?.[key])) ||
+      parisLocator.size <= 0) {
     throw new Error("Le fond de carte est incomplet.");
   }
   if (population.areas.length !== areas.length || population.areas.some((area, index) =>
@@ -586,6 +589,7 @@ async function start() {
     frame = 0;
     const index = hovered ?? pinned;
     const displayedOutlines = departmentBordersToggle.checked ? departmentOutlines : nationalOutlines;
+    const locator = parisZoomToggle.checked ? parisLocator : null;
     if (layout === "overlay") {
       const weight = Number(opacity.value) / 100;
       const hatching = hatchB.checked;
@@ -594,11 +598,11 @@ async function start() {
         (index === 0 ? hatching || weight < 1 : weight > 0)
         ? [{ bandwidth: item.bandwidth, label: "AB"[index] }] : []);
       const second = hatching ? hatchedLayer : layers[1];
-      drawMap(mapViews[2].canvas, displayedOutlines, map, shownKernels, layers[0], second, weight);
+      drawMap(mapViews[2].canvas, displayedOutlines, map, locator, shownKernels, layers[0], second, weight);
     } else {
       for (let index = 0; index < 2; index += 1) {
         const { bandwidth } = selection[index];
-        drawMap(mapViews[index].canvas, displayedOutlines, map, bandwidth ? [{ bandwidth }] : [], layers[index]);
+        drawMap(mapViews[index].canvas, displayedOutlines, map, locator, bandwidth ? [{ bandwidth }] : [], layers[index]);
       }
     }
     renderScatter(index);
@@ -631,24 +635,25 @@ async function start() {
       if (!entry) return;
       const { format } = button.dataset;
       const exportOutlines = departmentBordersToggle.checked ? outlines : [];
+      const exportLocator = parisZoomToggle.checked ? parisLocator : null;
       for (const control of exportButtons) control.disabled = true;
       exportStatus.hidden = false;
       exportStatus.textContent = text().mapExportPreparing(format.toUpperCase());
       try {
-        const input = { areas, franceOutline, parisOutline, departmentOutlines: exportOutlines,
+        const input = { areas, franceOutline, parisOutline, parisLocator: exportLocator, departmentOutlines: exportOutlines,
           values: entry.values, scale: entry.scale, language: entry.language };
         let file;
         if (format === "png") {
-          const { createMapPng } = await import("./map-png.mjs?v=20261214-27");
+          const { createMapPng } = await import("./map-png.mjs?v=20261214-28");
           file = await createMapPng(input);
         } else {
-          const { createMapPdf } = await import("./map-pdf.mjs?v=20261214-27");
+          const { createMapPdf } = await import("./map-pdf.mjs?v=20261214-28");
           file = new Blob([await createMapPdf(input)], { type: "application/pdf" });
         }
         const url = URL.createObjectURL(file);
         const link = document.createElement("a");
         link.href = url;
-        link.download = `${entry.exportName}.${format}`;
+        link.download = `${entry.exportName}${exportLocator ? "-paris-zoom" : ""}.${format}`;
         document.body.append(link);
         link.click();
         link.remove();
@@ -671,6 +676,14 @@ async function start() {
     const url = new URL(window.location.href);
     if (departmentBordersToggle.checked) url.searchParams.delete("borders");
     else url.searchParams.set("borders", "off");
+    history.replaceState(null, "", url);
+    scheduleDraw();
+  });
+  parisZoomToggle.checked = query.get("paris-zoom") === "on";
+  parisZoomToggle.addEventListener("change", () => {
+    const url = new URL(window.location.href);
+    if (parisZoomToggle.checked) url.searchParams.set("paris-zoom", "on");
+    else url.searchParams.delete("paris-zoom");
     history.replaceState(null, "", url);
     scheduleDraw();
   });
@@ -880,7 +893,7 @@ function fitMap(width, height) {
   return { scale, left: (width - mapWidth * scale) / 2, top: (height - mapHeight * scale) / 2 };
 }
 
-function drawMap(canvas, outlines, map, kernels, first, second, alpha) {
+function drawMap(canvas, outlines, map, parisLocator, kernels, first, second, alpha) {
   const { ctx, width, height } = prepareCanvas(canvas);
   const { scale, left, top } = fitMap(width, height);
   if (!scale) return;
@@ -899,6 +912,21 @@ function drawMap(canvas, outlines, map, kernels, first, second, alpha) {
   ctx.lineCap = "round";
   ctx.stroke(outlines.main);
   if (outlines.inset) ctx.stroke(outlines.inset);
+  if (parisLocator) {
+    const { left, top, size, insetX, insetY } = parisLocator;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(left, top, size, size);
+    ctx.moveTo(left + size, top + size / 2);
+    ctx.lineTo(insetX, insetY);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2.7 / scale;
+    ctx.stroke();
+    ctx.strokeStyle = mapLabelColor;
+    ctx.lineWidth = 1.15 / scale;
+    ctx.stroke();
+    ctx.restore();
+  }
   if (kernels.length) drawKernel(ctx, map, kernels, scale);
 }
 
