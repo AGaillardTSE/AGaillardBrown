@@ -1,6 +1,6 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
 import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-3";
-import { interfaceText, departmentText } from "./interface.mjs?v=20261214-31";
+import { interfaceText, departmentText } from "./interface.mjs?v=20261215-38";
 import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261214-7";
 
 const element = (id) => document.getElementById(id);
@@ -629,8 +629,22 @@ async function start() {
   mapViews.forEach((view) => inspect(view.canvas, (event) => mapIndex(event, view), true));
   inspect(scatter, pointIndex);
   window.addEventListener("scroll", hideTooltip, { passive: true });
-  const exportButtons = [...document.querySelectorAll("[data-map-export]")];
+  const downloads = element("map-downloads");
+  const downloadTrigger = downloads.querySelector("summary");
+  const exportButtons = downloads.querySelectorAll("[data-map-export]");
   const exportStatus = element("map-export-status");
+  function dismissDownloads(event) {
+    if (!downloads.contains(event.target)) downloads.open = false;
+  }
+  document.addEventListener("click", dismissDownloads);
+  document.addEventListener("focusin", dismissDownloads);
+  downloads.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && downloads.open) {
+      event.preventDefault();
+      downloads.open = false;
+      downloadTrigger.focus();
+    }
+  });
   for (const button of exportButtons) {
     button.addEventListener("click", async () => {
       const entry = selection[Number(button.dataset.mapExport)];
@@ -638,6 +652,8 @@ async function start() {
       const { format } = button.dataset;
       const exportOutlines = departmentBordersToggle.checked ? outlines : [];
       const exportLocator = parisZoomToggle.checked ? parisLocator : null;
+      downloads.open = false;
+      downloadTrigger.focus();
       for (const control of exportButtons) control.disabled = true;
       exportStatus.hidden = false;
       exportStatus.textContent = text().mapExportPreparing(format.toUpperCase());

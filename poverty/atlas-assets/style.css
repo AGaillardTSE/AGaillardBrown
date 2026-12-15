@@ -85,9 +85,14 @@ select { background-color: var(--white); background-image: url("data:image/svg+x
 .maps-panel .panel-header { margin-bottom: 10px; }
 h2 { margin: 0; font-family: Georgia, serif; font-weight: 500; font-size: 1.53rem; letter-spacing: -.015em; }
 .maps-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
-.map-downloads { display: flex; flex-wrap: wrap; gap: 5px; }
-.map-downloads button { min-height: 36px; padding: 5px 8px; border: 1px solid var(--line); background: var(--white); color: var(--ink-soft); font-size: .8rem; font-weight: 650; }
-.map-downloads button:hover:enabled { border-color: var(--pink); color: var(--pink-dark); }
+.map-downloads { position: relative; }
+.map-downloads summary { display: flex; align-items: center; gap: 9px; min-height: 36px; padding: 5px 10px; border: 1px solid var(--line); background: var(--white); color: var(--ink-soft); cursor: pointer; font-size: .8rem; font-weight: 650; }
+.map-downloads summary::-webkit-details-marker { display: none; }
+.map-downloads summary::after { content: ""; width: 6px; height: 6px; margin-top: -3px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.map-downloads summary:hover, .map-downloads[open] summary { border-color: var(--pink); color: var(--pink-dark); }
+.map-download-options { position: absolute; z-index: 2; inset-block-start: calc(100% + 5px); inset-inline-end: 0; display: grid; min-width: 100%; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); box-shadow: 0 4px 12px rgb(11 16 32 / 12%); }
+.map-download-options button { min-height: 36px; padding: 5px 10px; border: 0; background: transparent; color: var(--ink-soft); text-align: start; white-space: nowrap; font-size: .8rem; font-weight: 650; }
+.map-download-options button:hover:enabled { background: var(--paper); color: var(--pink-dark); }
 .map-export-status { margin: 0 0 10px; color: var(--muted); font-size: .85rem; }
 .map-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 13px; }
 .toggle { display: inline-flex; flex-wrap: wrap; max-width: 100%; padding: 3px; border-radius: 9px; background: var(--paper); gap: 2px; }
