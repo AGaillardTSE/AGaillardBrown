@@ -152,6 +152,7 @@ async function start() {
   let paths = geographicPaths;
   let cartogram;
   let cartogramActive = false;
+  let kernelEnabled = query.get("kernel") !== "off";
   const departmentOutlines = { main: new Path2D(), inset: new Path2D() };
   for (const department of outlines) {
     departmentOutlines.main.addPath(new Path2D(department.d));
@@ -309,10 +310,11 @@ async function start() {
   }
 
   function updateMapDesign() {
-    const showKernel = !cartogramActive && selection.some((item) => item?.bandwidth);
+    const kernelAvailable = !cartogramActive && selection.some((item) => item?.bandwidth);
     departmentBordersToggle.disabled = parisZoomToggle.disabled = cartogramActive;
-    kernelToggle.disabled = !showKernel;
-    element("kernel-note").hidden = !(showKernel && kernelToggle.checked);
+    kernelToggle.disabled = !kernelAvailable;
+    kernelToggle.checked = kernelAvailable && kernelEnabled;
+    element("kernel-note").hidden = !kernelToggle.checked;
     element("map-boundary-note").hidden = cartogramActive;
     const note = element("map-cartogram-note");
     note.hidden = !cartogramActive;
@@ -793,9 +795,9 @@ async function start() {
     setMapPreference("paris-zoom", parisZoomToggle.checked ? "on" : "");
     scheduleDraw();
   });
-  kernelToggle.checked = query.get("kernel") === "on";
   kernelToggle.addEventListener("change", () => {
-    setMapPreference("kernel", kernelToggle.checked ? "on" : "");
+    kernelEnabled = kernelToggle.checked;
+    setMapPreference("kernel", kernelEnabled ? "" : "off");
     updateMapDesign();
     scheduleDraw();
   });
