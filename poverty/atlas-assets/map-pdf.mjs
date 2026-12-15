@@ -1,5 +1,5 @@
 import { mapFonts, mapTextCodes, mapTextWidth } from "./map-font.mjs?v=20261214-15";
-import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, sideMargin } from "./map-export-layout.mjs?v=20261215-40";
+import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, sideMargin } from "./map-export-layout.mjs?v=20261215-44";
 import { parisZoomColor, parisZoomStroke } from "./map-zoom.mjs?v=20261215-40";
 
 const encoder = new TextEncoder();

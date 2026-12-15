@@ -59,11 +59,11 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
   const missingSwatchLeft = missingTextLeft - swatchSize - 3;
   const legendRightLimit = keyAtRight ? missingSwatchLeft - 4 : contentWidth;
   const barRight = Math.min(176, legendRightLimit);
-  const legendGap = 9;
+  const legendGap = 6;
   let mapTop = 23;
   if (scale.colors.length) {
     const size = legendSize;
-    const widths = scale.labels.map((label) => mapTextWidth(label, size, true));
+    const widths = scale.labels.map((label) => mapTextWidth(label, size, false));
     const widest = Math.max(...widths);
     const angle = widest > 32 ? Math.PI / 3 : Math.PI / 4;
     const bins = scale.colors.length;
@@ -79,7 +79,7 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
       swatches.push({ x: barLeft + i * binWidth, y: barTop, width: binWidth, height: barHeight, color });
     }
     for (const [i, value] of scale.labels.entries()) {
-      labels.push({ value, x: barLeft + i * binWidth + 1.5, y: labelY, size, bold: true, align: "right", angle });
+      labels.push({ value, x: barLeft + i * binWidth + 1.5, y: labelY, size, align: "right", angle });
     }
     mapTop = Math.max(mapTop, Math.ceil(labelY + widest * Math.sin(angle) + legendGap - bounds.d.top * factor));
   }
@@ -95,7 +95,7 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
     frames.push(inset);
     labels.push({ value: interfaceText[language === "fr" ? "fr" : "en"].parisInset,
       x: inset.left + bounds.paris.right * inset.factor,
-      y: insetTop - 2.8, size: annotationSize, bold: true, align: "right" });
+      y: insetTop - 2.8, size: annotationSize, align: "right" });
     if (parisLocator) {
       // Place the inset anchor in the main map's coordinates for the connector.
       zoomLocator = {
@@ -140,7 +140,7 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
     const grays = Array.from({ length: extentKm + 1 }, (_, km) =>
       Math.round(255 * (1 - 0.85 * Math.exp(-0.5 * (km / kernelBandwidth) ** 2))));
     kernel = { x, y, radius, bandwidthRadius, grays };
-    labels.push({ value: "Kernel", x, y: y - radius - 4, size: annotationSize, bold: true });
+    labels.push({ value: "Kernel", x, y: y - radius - 4, size: annotationSize });
     labels.push({ value: `h = ${kernelBandwidth} km`, x, y: y + radius + 9, size: annotationSize });
   }
   return { height, frames, swatches, labels, zoomLocator, kernel, colors: values.map(scale.classify) };

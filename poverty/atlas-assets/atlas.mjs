@@ -751,10 +751,10 @@ async function start() {
           values: entry.values, scale: entry.scale, language: entry.language };
         let file;
         if (format === "png") {
-          const { createMapPng } = await import("./map-png.mjs?v=20261215-40");
+          const { createMapPng } = await import("./map-png.mjs?v=20261215-44");
           file = await createMapPng(input);
         } else {
-          const { createMapPdf } = await import("./map-pdf.mjs?v=20261215-40");
+          const { createMapPdf } = await import("./map-pdf.mjs?v=20261215-44");
           file = new Blob([await createMapPdf(input)], { type: "application/pdf" });
         }
         const url = URL.createObjectURL(file);
