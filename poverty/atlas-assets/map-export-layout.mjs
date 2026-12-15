@@ -7,7 +7,6 @@ export const perimeterWidth = 0.35;
 export const departmentBorder = { color: "#0b1020", width: 0.32, opacity: 0.58 };
 export const zoomStroke = { width: 0.48, haloWidth: 1.12 };
 const sidePadding = 1.5;
-const parisLift = 3;
 const parisZoom = 1.1;
 const parisCenter = 574;
 
@@ -89,8 +88,9 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
   if (hasParis) {
     // Enlarge the inset around its horizontal center and top edge.
     const insetFactor = factor * parisZoom;
-    const insetTop = mapTop - parisLift + bounds.paris.top * factor;
-    const inset = { key: "paris", left: mapLeft + parisCenter * (factor - insetFactor),
+    const insetTop = mapTop + 1 + bounds.paris.top * factor;
+    const insetLeft = mapLeft + parisCenter * (factor - insetFactor);
+    const inset = { key: "paris", left: Math.min(insetLeft + 2, pageWidth - 0.5 - bounds.paris.right * insetFactor),
       top: insetTop - bounds.paris.top * insetFactor, factor: insetFactor, outline: parisOutline };
     frames.push(inset);
     labels.push({ value: interfaceText[language === "fr" ? "fr" : "en"].parisInset,
