@@ -1,5 +1,5 @@
 import { mapTextWidth } from "./map-font.mjs?v=20261214-15";
-import { interfaceText } from "./interface.mjs?v=20261214-31";
+import { interfaceText } from "./interface.mjs?v=20261215-40";
 
 const contentWidth = 224;
 export const sideMargin = 4;
@@ -7,7 +7,6 @@ export const pageWidth = contentWidth + 2 * sideMargin;
 export const ink = "#172b3c";
 export const perimeterWidth = 0.35;
 export const departmentBorder = { color: "#0b1020", width: 0.32, opacity: 0.58 };
-export const zoomStroke = { width: 0.48, haloWidth: 1.12 };
 const sidePadding = 1.5;
 const parisZoom = 1.1;
 const parisCenter = 574;
@@ -24,7 +23,8 @@ function extendBounds(extent, path) {
   }
 }
 
-export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocator, values, scale, language }) {
+export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocator, values, scale, language,
+  map, kernelBandwidth, missingKey = "off", cartogramYear }) {
   if (areas.length !== values.length) throw new RangeError("Exported map values do not match the map geometry.");
   const swatches = [];
   const labels = [];
@@ -36,7 +36,7 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
     }
     bounds[key] = extent;
   }
-  extendBounds(bounds.d, franceOutline);
+  if (franceOutline) extendBounds(bounds.d, franceOutline);
   const hasParis = Number.isFinite(bounds.paris.top);
   if (hasParis && parisOutline) extendBounds(bounds.paris, parisOutline);
   const west = hasParis ? Math.min(bounds.d.left, parisCenter + (bounds.paris.left - parisCenter) * parisZoom) : bounds.d.left;
@@ -44,12 +44,21 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
   const factor = (contentWidth - 2 * sidePadding) / (east - west);
   const mapLeft = sidePadding - west * factor;
   const hasMissing = values.some((value) => !Number.isFinite(value));
+  const keyAtRight = hasMissing && missingKey === "right";
+  const keyAtBottom = hasMissing && missingKey === "bottom-left";
+  const cartogram = Number.isInteger(cartogramYear);
   const barTop = 1;
   const barHeight = 7;
   const barBottom = barTop + barHeight;
   const legendSize = 9.5;
   const annotationSize = 8;
-  const barRight = 176;
+  const swatchSize = 6;
+  const missingLines = keyAtRight ? (language === "fr" ? ["Données", "manquantes"] : ["Missing", "data"]) : [];
+  const missingTextLeft = contentWidth - sidePadding - Math.max(0,
+    ...missingLines.map((line) => mapTextWidth(line, annotationSize, false)));
+  const missingSwatchLeft = missingTextLeft - swatchSize - 3;
+  const legendRightLimit = keyAtRight ? missingSwatchLeft - 4 : contentWidth;
+  const barRight = Math.min(176, legendRightLimit);
   const legendGap = 9;
   let mapTop = 23;
   if (scale.colors.length) {
@@ -65,7 +74,7 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
       return Math.max(edge, (minimumX - fraction * barRight) / (1 - fraction));
     }, 19);
     const binWidth = (barRight - left) / bins;
-    const barLeft = (contentWidth - bins * binWidth) / 2;
+    const barLeft = Math.min((contentWidth - bins * binWidth) / 2, legendRightLimit - bins * binWidth);
     for (const [i, color] of scale.colors.entries()) {
       swatches.push({ x: barLeft + i * binWidth, y: barTop, width: binWidth, height: barHeight, color });
     }
@@ -96,13 +105,43 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
       };
     }
   }
-  const height = Math.max(...frames.map(({ key, top, factor }) => top + bounds[key].bottom * factor)) + 2;
-  if (hasMissing) {
-    const missingBaseline = height - 4;
-    const swatchSize = 6;
+  const mapBottom = Math.max(...frames.map(({ key, top, factor }) => top + bounds[key].bottom * factor)) + 2;
+  const keyBottom = mapBottom + (cartogram && keyAtBottom ? 12 : 0);
+  const height = keyBottom + (cartogram ? 12 : 0);
+  if (keyAtRight) {
+    swatches.push({ x: missingSwatchLeft, y: barTop, width: swatchSize, height: swatchSize, color: scale.missingColor });
+    for (const [index, line] of missingLines.entries()) {
+      labels.push({ value: line, x: missingTextLeft, y: barTop + swatchSize + index * annotationSize,
+        size: annotationSize, align: "left" });
+    }
+  }
+  if (keyAtBottom) {
+    const missingBaseline = keyBottom - 4;
     swatches.push({ x: sidePadding, y: missingBaseline - swatchSize, width: swatchSize, height: swatchSize, color: scale.missingColor });
     labels.push({ value: language === "fr" ? "Données manquantes" : "Missing data",
       x: sidePadding + swatchSize + 3, y: missingBaseline, size: annotationSize, align: "left" });
   }
-  return { height, frames, swatches, labels, zoomLocator, colors: values.map(scale.classify) };
+  if (cartogram) {
+    const description = language === "fr"
+      ? `Aire proportionnelle aux foyers fiscaux (IRCOM, ${cartogramYear})`
+      : `Area proportional to tax households (IRCOM, ${cartogramYear})`;
+    labels.push({ value: description, x: sidePadding, y: height - 4, size: annotationSize, align: "left" });
+  }
+
+  let kernel = null;
+  if (Number.isFinite(kernelBandwidth) && kernelBandwidth > 0) {
+    const extentKm = 60;
+    const { kernelCenter, metersPerUnit } = map ?? {};
+    const geographicScale = kernelCenter && Number.isFinite(metersPerUnit) && metersPerUnit > 0;
+    const x = geographicScale ? mapLeft + kernelCenter.x * factor : 24;
+    const y = geographicScale ? mapTop + kernelCenter.y * factor : mapTop + 32;
+    const radius = geographicScale ? extentKm * 1000 / metersPerUnit * factor : 12;
+    const bandwidthRadius = radius * kernelBandwidth / extentKm;
+    const grays = Array.from({ length: extentKm + 1 }, (_, km) =>
+      Math.round(255 * (1 - 0.85 * Math.exp(-0.5 * (km / kernelBandwidth) ** 2))));
+    kernel = { x, y, radius, bandwidthRadius, grays };
+    labels.push({ value: "Kernel", x, y: y - radius - 4, size: annotationSize, bold: true });
+    labels.push({ value: `h = ${kernelBandwidth} km`, x, y: y + radius + 9, size: annotationSize });
+  }
+  return { height, frames, swatches, labels, zoomLocator, kernel, colors: values.map(scale.classify) };
 }

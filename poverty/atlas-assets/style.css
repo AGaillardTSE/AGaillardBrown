@@ -95,6 +95,11 @@ h2 { margin: 0; font-family: Georgia, serif; font-weight: 500; font-size: 1.53re
 .map-download-options button:hover:enabled { background: var(--paper); color: var(--pink-dark); }
 .map-export-status { margin: 0 0 10px; color: var(--muted); font-size: .85rem; }
 .map-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 13px; }
+.map-design { display: flex; flex: 0 0 100%; flex-wrap: wrap; align-items: center; gap: 3px 14px; }
+.map-design .correlation-switch { min-height: 34px; font-size: .8rem; }
+.map-design .correlation-switch:has(input:disabled) { opacity: .52; cursor: default; }
+.map-export-key { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; color: var(--ink-soft); font-size: .8rem; font-weight: 650; }
+.map-export-key select { width: auto; max-width: 100%; min-height: 34px; padding-block: 5px; font-weight: 400; }
 .toggle { display: inline-flex; flex-wrap: wrap; max-width: 100%; padding: 3px; border-radius: 9px; background: var(--paper); gap: 2px; }
 .toggle button { border: 0; padding: 7px 11px; min-height: 36px; font-size: .85rem; font-weight: 650; background: transparent; white-space: nowrap; }
 .toggle button:hover { color: var(--pink-dark); }

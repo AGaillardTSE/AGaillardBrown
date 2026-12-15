@@ -1,5 +1,6 @@
 import { mapFonts, mapTextCodes, mapTextWidth } from "./map-font.mjs?v=20261214-15";
-import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, sideMargin, zoomStroke } from "./map-export-layout.mjs?v=20261215-39";
+import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, sideMargin } from "./map-export-layout.mjs?v=20261215-40";
+import { parisZoomColor, parisZoomStroke } from "./map-zoom.mjs?v=20261215-40";
 
 const encoder = new TextEncoder();
 const number = (value) => String(Number(value.toFixed(4)));
@@ -16,6 +17,22 @@ function polygon(path) {
     for (let i = 2; i < points.length; i += 2) commands.push(`${points[i]} ${points[i + 1]} l`);
     return `${commands.join("\n")}\nh`;
   }).join("\n");
+}
+
+function circle(x, y, radius) {
+  const k = radius * 0.552284749831;
+  const point = (dx, dy) => `${number(x + dx)} ${number(y + dy)}`;
+  return `${point(radius, 0)} m\n` +
+    `${point(radius, k)} ${point(k, radius)} ${point(0, radius)} c\n` +
+    `${point(-k, radius)} ${point(-radius, k)} ${point(-radius, 0)} c\n` +
+    `${point(-radius, -k)} ${point(-k, -radius)} ${point(0, -radius)} c\n` +
+    `${point(k, -radius)} ${point(radius, -k)} ${point(radius, 0)} c\nh`;
+}
+
+function zoomPath(path, { width, halo, dash = [] }, factor) {
+  const pattern = dash.map((length) => number(length / factor)).join(" ");
+  return [`1 J 1 j [${pattern}] 0 d 1 G ${number(halo / factor)} w`, path, "S",
+    `${rgb(parisZoomColor)} RG ${number(width / factor)} w`, path, "S"];
 }
 
 async function makePdf(height, commands, fonts, drawDepartmentBorders) {
@@ -76,16 +93,17 @@ async function makePdf(height, commands, fonts, drawDepartmentBorders) {
 }
 
 export async function createMapPdf(input) {
-  const { areas, departmentOutlines = [] } = input;
-  const { height, frames, colors, swatches, labels, zoomLocator } = mapExportLayout(input);
+  const { areas, departmentOutlines = [], cartogramYear } = input;
+  const { height, frames, colors, swatches, labels, zoomLocator, kernel } = mapExportLayout(input);
   const fonts = await mapFonts();
   const commands = [`1 g 0 0 ${pageWidth} ${number(height)} re f`, `q 1 0 0 1 ${sideMargin} 0 cm`];
   const pdfColors = colors.map(rgb);
+  const fillOperator = Number.isInteger(cartogramYear) ? "f*" : "B*";
   for (const { key, left, top, factor, outline } of frames) {
     commands.push(`q ${number(factor)} 0 0 ${number(-factor)} ${number(left)} ${number(height - top)} cm`,
       "1 J 1 j 0.65 w");
     for (const [i, area] of areas.entries()) {
-      if (area[key]) commands.push(`${pdfColors[i]} rg ${pdfColors[i]} RG`, polygon(area[key]), "B*");
+      if (area[key]) commands.push(`${pdfColors[i]} rg ${pdfColors[i]} RG`, polygon(area[key]), fillOperator);
     }
     if (departmentOutlines.length) {
       commands.push(`q /DeptBorder gs ${rgb(departmentBorder.color)} RG ${number(departmentBorder.width / factor)} w`);
@@ -102,10 +120,27 @@ export async function createMapPdf(input) {
   if (zoomLocator) {
     const { left, top, factor } = frames[0];
     const { path, mainX, mainY, insetX, insetY } = zoomLocator;
-    const locator = `${polygon(path)}\n${number(mainX)} ${number(mainY)} m ${number(insetX)} ${number(insetY)} l`;
+    const connector = `${number(mainX)} ${number(mainY)} m ${number(insetX)} ${number(insetY)} l`;
     commands.push(`q ${number(factor)} 0 0 ${number(-factor)} ${number(left)} ${number(height - top)} cm`,
-      `1 J 1 j 1 G ${number(zoomStroke.haloWidth / factor)} w`, locator, "S",
-      `${rgb(ink)} RG ${number(zoomStroke.width / factor)} w`, locator, "S Q");
+      ...zoomPath(connector, parisZoomStroke.connector, factor),
+      ...zoomPath(polygon(path), parisZoomStroke.mainland, factor), "Q");
+    const inset = frames.find(({ key }) => key === "paris");
+    if (inset?.outline) {
+      commands.push(`q ${number(inset.factor)} 0 0 ${number(-inset.factor)} ${number(inset.left)} ${number(height - inset.top)} cm`,
+        ...zoomPath(polygon(inset.outline), parisZoomStroke.inset, inset.factor), "Q");
+    }
+  }
+  if (kernel) {
+    const { x, y, radius, bandwidthRadius, grays } = kernel;
+    const centerY = height - y;
+    const steps = grays.length - 1;
+    commands.push("q");
+    for (let step = steps; step >= 0; step -= 1) {
+      const ringRadius = radius * Math.min(1, (step + 0.5) / steps);
+      commands.push(`${number(grays[step] / 255)} g`, circle(x, centerY, ringRadius), "f");
+    }
+    commands.push("0.659 G 0.35 w", circle(x, centerY, radius), "S");
+    commands.push("[1.35 1.1] 0 d 0.969 G 0.35 w", circle(x, centerY, bandwidthRadius), "S Q");
   }
   for (const { x, y, width, height: barHeight, color } of swatches) {
     commands.push(`${rgb(color)} rg ${number(x)} ${number(height - y - barHeight)} ${number(width)} ${barHeight} re f`);

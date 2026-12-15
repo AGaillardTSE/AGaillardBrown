@@ -1,7 +1,8 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
 import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-3";
-import { interfaceText, departmentText } from "./interface.mjs?v=20261215-38";
+import { interfaceText, departmentText } from "./interface.mjs?v=20261215-40";
 import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261214-7";
+import { parisZoomStroke, strokeParisZoom } from "./map-zoom.mjs?v=20261215-40";
 
 const element = (id) => document.getElementById(id);
 const query = new URL(window.location.href).searchParams;
@@ -55,6 +56,9 @@ const closeCorrelation = element("close-correlation");
 const reopenCorrelation = element("show-correlation");
 const departmentBordersToggle = element("department-borders-toggle");
 const parisZoomToggle = element("paris-zoom-toggle");
+const kernelToggle = element("map-kernel-toggle");
+const cartogramToggle = element("map-cartogram-toggle");
+const missingKey = element("map-export-missing-key");
 const populationWeighting = element("population-weighting");
 const logBoth = element("log-both");
 const mapTooltip = element("map-tooltip");
@@ -82,6 +86,22 @@ async function readData(file) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Impossible de charger ${file} (${response.status})`);
   return response.json();
+}
+
+function setMapPreference(key, value) {
+  const url = new URL(window.location.href);
+  if (value) url.searchParams.set(key, value);
+  else url.searchParams.delete(key);
+  history.replaceState(null, "", url);
+}
+
+function cartogramExportAreas(circles) {
+  const directions = Array.from({ length: 48 }, (_, index) => {
+    const angle = 2 * Math.PI * index / 48;
+    return [Math.cos(angle), Math.sin(angle)];
+  });
+  return circles.map(({ id, x, y, r }) => ({ id, d: `M${directions.map(([dx, dy]) =>
+    `${(x + r * dx).toFixed(4)} ${(y + r * dy).toFixed(4)}`).join(" ")}Z` }));
 }
 
 async function start() {
@@ -123,19 +143,23 @@ async function start() {
     if (!groupOptions.has(selectorId)) groupOptions.set(selectorId, []);
     groupOptions.get(selectorId).push(id);
   }
-  const paths = areas.map((area) => ({
+  const geographicPaths = areas.map((area) => ({
     main: new Path2D(area.d),
     inset: area.paris ? new Path2D(area.paris) : null,
   }));
+  let paths = geographicPaths;
+  let cartogram;
+  let cartogramActive = false;
   const departmentOutlines = { main: new Path2D(), inset: new Path2D() };
   for (const department of outlines) {
     departmentOutlines.main.addPath(new Path2D(department.d));
     if (department.paris) departmentOutlines.inset.addPath(new Path2D(department.paris));
   }
   const nationalOutlines = { main: new Path2D(franceOutline), inset: new Path2D(parisOutline) };
-  const parisLocatorPath = new Path2D(parisLocator.path);
-  parisLocatorPath.moveTo(parisLocator.mainX, parisLocator.mainY);
-  parisLocatorPath.lineTo(parisLocator.insetX, parisLocator.insetY);
+  const parisConnector = new Path2D();
+  parisConnector.moveTo(parisLocator.mainX, parisLocator.mainY);
+  parisConnector.lineTo(parisLocator.insetX, parisLocator.insetY);
+  const parisZoomPaths = { mainland: new Path2D(parisLocator.path), inset: nationalOutlines.inset, connector: parisConnector };
   const names = areas.map(({ id, name }) => `${name} (${id})`);
   const indexByName = new Map(names.map((name, index) => [name, index]));
   const indexByCode = new Map(areas.map(({ id }, index) => [String(id), index]));
@@ -262,17 +286,75 @@ async function start() {
   const picking = makeMapSurface();
   const picker = picking.getContext("2d", { willReadFrequently: true });
   picker.scale(renderScale, renderScale);
-  for (let index = 0; index < paths.length; index += 1) {
-    const key = index + 1;
-    picker.fillStyle = `rgb(${(key & 15) * 16 + 8}, ${((key >> 4) & 15) * 16 + 8}, ${((key >> 8) & 15) * 16 + 8})`;
-    picker.fill(paths[index].main, "evenodd");
+  function drawPicker() {
+    picker.clearRect(0, 0, mapWidth, mapHeight);
+    for (const part of ["main", "inset"]) {
+      for (const [index, path] of paths.entries()) {
+        if (!path[part]) continue;
+        const key = index + 1;
+        picker.fillStyle = `rgb(${(key & 15) * 16 + 8}, ${((key >> 4) & 15) * 16 + 8}, ${((key >> 8) & 15) * 16 + 8})`;
+        picker.fill(path[part], "evenodd");
+      }
+    }
   }
-  // Draw inset geometries last, above the main map.
-  for (let index = 0; index < paths.length; index += 1) {
-    if (!paths[index].inset) continue;
-    const key = index + 1;
-    picker.fillStyle = `rgb(${(key & 15) * 16 + 8}, ${((key >> 4) & 15) * 16 + 8}, ${((key >> 8) & 15) * 16 + 8})`;
-    picker.fill(paths[index].inset, "evenodd");
+  drawPicker();
+
+  function renderMapLayers() {
+    hatchedLayer = null;
+    selection.forEach((item, index) => { layers[index] = drawLayer(paths, item, false, cartogramActive); });
+    hovered = null;
+    hideTooltip();
+  }
+
+  function updateMapDesign() {
+    const showKernel = !cartogramActive && selection.some((item) => item?.bandwidth);
+    departmentBordersToggle.disabled = parisZoomToggle.disabled = cartogramActive;
+    kernelToggle.disabled = !showKernel;
+    element("kernel-note").hidden = !(showKernel && kernelToggle.checked);
+    element("map-boundary-note").hidden = cartogramActive;
+    const note = element("map-cartogram-note");
+    note.hidden = !cartogramActive;
+    note.textContent = cartogramActive ? text().mapCartogramNote(cartogram.year) : "";
+  }
+
+  async function changeCartogram() {
+    const status = element("map-cartogram-status");
+    status.hidden = true;
+    if (cartogramToggle.checked && !cartogram) {
+      status.textContent = text().mapCartogramLoading;
+      status.hidden = false;
+      cartogramToggle.disabled = true;
+      try {
+        const data = await readData("ircom-cartogram.json");
+        if (!Number.isInteger(data.year) || data.areas?.length !== areas.length || data.areas.some((area, index) =>
+          area.id !== areas[index].id || !Number.isInteger(area.taxHouseholds) || area.taxHouseholds <= 0 ||
+          ![area.x, area.y, area.r].every(Number.isFinite) || area.r <= 0 ||
+          area.x - area.r < 0 || area.x + area.r > mapWidth || area.y - area.r < 0 || area.y + area.r > mapHeight)) {
+          throw new Error("Invalid IRCOM map geometry or tax-household counts.");
+        }
+        cartogram = { ...data, paths: data.areas.map(({ x, y, r }) => {
+          const main = new Path2D();
+          main.arc(x, y, r, 0, 2 * Math.PI);
+          main.closePath();
+          return { main };
+        }) };
+        status.hidden = true;
+      } catch (error) {
+        console.error(error);
+        cartogramToggle.checked = false;
+        status.textContent = text().mapCartogramError;
+        status.hidden = false;
+      } finally {
+        cartogramToggle.disabled = false;
+      }
+    }
+    cartogramActive = cartogramToggle.checked;
+    paths = cartogramActive ? cartogram.paths : geographicPaths;
+    setMapPreference("ircom-cartogram", cartogramActive ? "on" : "");
+    drawPicker();
+    updateMapDesign();
+    renderMapLayers();
+    scheduleDraw();
   }
 
   function seriesStatus(status) {
@@ -387,13 +469,10 @@ async function start() {
       return { ...entry, axisLabel, exportName, scale, language };
     });
     selection = next;
-    hatchedLayer = null;
     updateHatching();
-    element("kernel-note").hidden = !next.some((item) => item.bandwidth);
+    updateMapDesign();
     pairs = pairedObservations(next[0].values, next[1].values);
-    next.forEach((item, index) => { layers[index] = drawLayer(paths, item); });
-    hovered = null;
-    hideTooltip();
+    renderMapLayers();
     seriesStatus();
     updateChart();
   }
@@ -518,6 +597,10 @@ async function start() {
     if (tooltipIndex !== index) {
       tooltipIndex = index;
       element("area-name").textContent = names[index];
+      const taxHouseholds = element("area-tax-households");
+      taxHouseholds.hidden = !cartogramActive;
+      if (cartogramActive) taxHouseholds.textContent = text().mapTaxHouseholds(
+        formats[language].number.format(cartogram.areas[index].taxHouseholds), cartogram.year);
       ["a", "b"].forEach((key, position) => {
         const { values, unit, unitEn, rateMethods, coverage } = selection[position];
         const methodsByYear = Object.entries(rateMethods ?? {});
@@ -590,21 +673,22 @@ async function start() {
   function drawAll() {
     frame = 0;
     const index = hovered ?? pinned;
-    const displayedOutlines = departmentBordersToggle.checked ? departmentOutlines : nationalOutlines;
-    const locator = parisZoomToggle.checked ? parisLocatorPath : null;
+    const displayedOutlines = cartogramActive ? null : departmentBordersToggle.checked ? departmentOutlines : nationalOutlines;
+    const locator = !cartogramActive && parisZoomToggle.checked ? parisZoomPaths : null;
+    const showKernel = kernelToggle.checked && !kernelToggle.disabled;
     if (layout === "overlay") {
       const weight = Number(opacity.value) / 100;
       const hatching = hatchB.checked;
-      if (hatching && weight > 0) hatchedLayer ??= drawLayer(paths, selection[1], true);
-      const shownKernels = selection.flatMap((item, index) => item.bandwidth &&
+      if (hatching && weight > 0) hatchedLayer ??= drawLayer(paths, selection[1], true, cartogramActive);
+      const shownKernels = showKernel ? selection.flatMap((item, index) => item.bandwidth &&
         (index === 0 ? hatching || weight < 1 : weight > 0)
-        ? [{ bandwidth: item.bandwidth, label: "AB"[index] }] : []);
+        ? [{ bandwidth: item.bandwidth, label: "AB"[index] }] : []) : [];
       const second = hatching ? hatchedLayer : layers[1];
       drawMap(mapViews[2].canvas, displayedOutlines, map, locator, shownKernels, layers[0], second, weight);
     } else {
       for (let index = 0; index < 2; index += 1) {
         const { bandwidth } = selection[index];
-        drawMap(mapViews[index].canvas, displayedOutlines, map, locator, bandwidth ? [{ bandwidth }] : [], layers[index]);
+        drawMap(mapViews[index].canvas, displayedOutlines, map, locator, showKernel && bandwidth ? [{ bandwidth }] : [], layers[index]);
       }
     }
     renderScatter(index);
@@ -650,28 +734,34 @@ async function start() {
       const entry = selection[Number(button.dataset.mapExport)];
       if (!entry) return;
       const { format } = button.dataset;
-      const exportOutlines = departmentBordersToggle.checked ? outlines : [];
-      const exportLocator = parisZoomToggle.checked ? parisLocator : null;
+      const useCartogram = cartogramActive;
+      const exportOutlines = !useCartogram && departmentBordersToggle.checked ? outlines : [];
+      const exportLocator = !useCartogram && parisZoomToggle.checked ? parisLocator : null;
+      const kernelBandwidth = !useCartogram && kernelToggle.checked ? entry.bandwidth : null;
       downloads.open = false;
       downloadTrigger.focus();
       for (const control of exportButtons) control.disabled = true;
       exportStatus.hidden = false;
       exportStatus.textContent = text().mapExportPreparing(format.toUpperCase());
       try {
-        const input = { areas, franceOutline, parisOutline, parisLocator: exportLocator, departmentOutlines: exportOutlines,
+        const input = { areas: useCartogram ? cartogramExportAreas(cartogram.areas) : areas,
+          franceOutline: useCartogram ? null : franceOutline, parisOutline: useCartogram ? null : parisOutline,
+          parisLocator: exportLocator, departmentOutlines: exportOutlines, kernelBandwidth, map,
+          missingKey: missingKey.value, cartogramYear: useCartogram ? cartogram.year : null,
           values: entry.values, scale: entry.scale, language: entry.language };
         let file;
         if (format === "png") {
-          const { createMapPng } = await import("./map-png.mjs?v=20261215-39");
+          const { createMapPng } = await import("./map-png.mjs?v=20261215-40");
           file = await createMapPng(input);
         } else {
-          const { createMapPdf } = await import("./map-pdf.mjs?v=20261215-39");
+          const { createMapPdf } = await import("./map-pdf.mjs?v=20261215-40");
           file = new Blob([await createMapPdf(input)], { type: "application/pdf" });
         }
         const url = URL.createObjectURL(file);
         const link = document.createElement("a");
         link.href = url;
-        link.download = `${entry.exportName}${exportLocator ? "-paris-zoom" : ""}.${format}`;
+        const designSuffix = useCartogram ? "-ircom-cartogram" : exportLocator ? "-paris-zoom" : "";
+        link.download = `${entry.exportName}${designSuffix}.${format}`;
         document.body.append(link);
         link.click();
         link.remove();
@@ -691,20 +781,26 @@ async function start() {
   }
   departmentBordersToggle.checked = query.get("borders") !== "off";
   departmentBordersToggle.addEventListener("change", () => {
-    const url = new URL(window.location.href);
-    if (departmentBordersToggle.checked) url.searchParams.delete("borders");
-    else url.searchParams.set("borders", "off");
-    history.replaceState(null, "", url);
+    setMapPreference("borders", departmentBordersToggle.checked ? "" : "off");
     scheduleDraw();
   });
   parisZoomToggle.checked = query.get("paris-zoom") === "on";
   parisZoomToggle.addEventListener("change", () => {
-    const url = new URL(window.location.href);
-    if (parisZoomToggle.checked) url.searchParams.set("paris-zoom", "on");
-    else url.searchParams.delete("paris-zoom");
-    history.replaceState(null, "", url);
+    setMapPreference("paris-zoom", parisZoomToggle.checked ? "on" : "");
     scheduleDraw();
   });
+  kernelToggle.checked = query.get("kernel") === "on";
+  kernelToggle.addEventListener("change", () => {
+    setMapPreference("kernel", kernelToggle.checked ? "on" : "");
+    updateMapDesign();
+    scheduleDraw();
+  });
+  const missingPosition = query.get("missing-key");
+  missingKey.value = ["right", "bottom-left"].includes(missingPosition) ? missingPosition : "off";
+  missingKey.addEventListener("change", () => setMapPreference("missing-key", missingKey.value === "off" ? "" : missingKey.value));
+  element("map-cartogram-control").hidden = departmentView;
+  cartogramToggle.checked = !departmentView && query.get("ircom-cartogram") === "on";
+  cartogramToggle.addEventListener("change", changeCartogram);
   closeCorrelation.addEventListener("click", () => {
     showCorrelation(false);
     scheduleDraw();
@@ -758,6 +854,7 @@ async function start() {
 
   localizeOptions();
   await updateSeries(true);
+  if (cartogramToggle.checked) await changeCartogram();
   refreshLanguage = () => {
     localizeOptions();
     updateSeries();
@@ -860,7 +957,7 @@ function hatchPattern(ctx, spacing, missing = false) {
   return pattern;
 }
 
-function drawLayer(paths, series, hatched = false) {
+function drawLayer(paths, series, hatched = false, cartogram = false) {
   const canvas = makeMapSurface();
   const ctx = canvas.getContext("2d");
   ctx.scale(renderScale, renderScale);
@@ -879,12 +976,12 @@ function drawLayer(paths, series, hatched = false) {
       if (!path) continue;
       ctx.fillStyle = styles[index];
       ctx.fill(path, "evenodd");
-      if (hatched) continue;
+      if (hatched || cartogram) continue;
       ctx.strokeStyle = styles[index];
       ctx.stroke(path);
     }
   }
-  if (!hatched) {
+  if (!hatched && !cartogram) {
     ctx.fillStyle = mapLabelColor;
     ctx.font = mapLabelFont;
     ctx.textAlign = "right";
@@ -928,17 +1025,13 @@ function drawMap(canvas, outlines, map, locator, kernels, first, second, alpha) 
   ctx.lineWidth = 0.85 / scale;
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-  ctx.stroke(outlines.main);
-  if (outlines.inset) ctx.stroke(outlines.inset);
+  if (outlines?.main) ctx.stroke(outlines.main);
+  if (outlines?.inset) ctx.stroke(outlines.inset);
   if (locator) {
-    ctx.save();
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = 2.7 / scale;
-    ctx.stroke(locator);
-    ctx.strokeStyle = mapLabelColor;
-    ctx.lineWidth = 1.15 / scale;
-    ctx.stroke(locator);
-    ctx.restore();
+    const unitsPerPoint = 2.2 / scale;
+    strokeParisZoom(ctx, locator.connector, parisZoomStroke.connector, unitsPerPoint);
+    strokeParisZoom(ctx, locator.mainland, parisZoomStroke.mainland, unitsPerPoint);
+    strokeParisZoom(ctx, locator.inset, parisZoomStroke.inset, unitsPerPoint);
   }
   if (kernels.length) drawKernel(ctx, map, kernels, scale);
 }
@@ -984,11 +1077,10 @@ function drawKernel(ctx, map, kernels, scale) {
   ctx.fillText(label, x, y - outerRadius - 12);
   ctx.font = "600 12px system-ui, sans-serif";
   ctx.textBaseline = "middle";
-  ctx.fillText(`${extentKm} km`, x, y + outerRadius + 17);
   if (split) {
-    ctx.fillText(`A ${kernels[0].bandwidth} km · B ${kernels[1].bandwidth} km`, x, y + outerRadius + 32);
+    ctx.fillText(`A  h = ${kernels[0].bandwidth} km · B  h = ${kernels[1].bandwidth} km`, x, y + outerRadius + 17);
   } else {
-    ctx.fillText(`${kernels[0].bandwidth} km`, x, y - outerRadius * 0.55);
+    ctx.fillText(`h = ${kernels[0].bandwidth} km`, x, y - outerRadius * 0.55);
   }
   ctx.restore();
 }

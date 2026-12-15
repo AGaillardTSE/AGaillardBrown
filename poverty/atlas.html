@@ -6,8 +6,8 @@
   <meta name="description" content="Comparez les indicateurs locaux par bassin de vie ou département en France métropolitaine.">
   <meta name="theme-color" content="#0b1020">
   <title>Atlas Extreme Poverty in Wealthy Nations: Evidence from France</title>
-  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261215-38">
-  <script type="module" src="./atlas-assets/atlas.mjs?v=20261215-39"></script>
+  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261215-40">
+  <script type="module" src="./atlas-assets/atlas.mjs?v=20261215-40"></script>
 </head>
 <body>
   <header class="masthead">
@@ -94,6 +94,8 @@
                 <button type="button" id="compare" data-text="compare" aria-pressed="true">Côte à côte</button>
                 <button type="button" id="overlay" data-text="overlay" aria-pressed="false">Superposition</button>
               </div>
+            </div>
+            <div class="map-design" role="group" aria-label="Apparence des cartes" data-aria="mapDesign">
               <label class="correlation-switch">
                 <input type="checkbox" role="switch" id="department-borders-toggle" aria-controls="map-a map-b map-overlay" checked>
                 <span class="switch-track" aria-hidden="true"></span>
@@ -104,9 +106,28 @@
                 <span class="switch-track" aria-hidden="true"></span>
                 <span data-text="parisZoom">Zoom Paris</span>
               </label>
+              <label class="correlation-switch">
+                <input type="checkbox" role="switch" id="map-kernel-toggle" aria-controls="map-a map-b map-overlay" disabled>
+                <span class="switch-track" aria-hidden="true"></span>
+                <span data-text="mapKernel">Kernel</span>
+              </label>
+              <label class="correlation-switch" id="map-cartogram-control">
+                <input type="checkbox" role="switch" id="map-cartogram-toggle" aria-controls="map-a map-b map-overlay">
+                <span class="switch-track" aria-hidden="true"></span>
+                <span data-text="mapCartogram">Surface par foyers fiscaux</span>
+              </label>
+              <label class="map-export-key">
+                <span data-text="exportMissingKey">Données manquantes (export)</span>
+                <select id="map-export-missing-key">
+                  <option value="off" data-text="exportMissingOff">Masquées</option>
+                  <option value="right" data-text="exportMissingRight">À droite de la légende</option>
+                  <option value="bottom-left" data-text="exportMissingBottom">En bas à gauche</option>
+                </select>
+              </label>
             </div>
           </header>
           <p id="map-export-status" class="map-export-status" role="status" hidden></p>
+          <p id="map-cartogram-status" class="map-export-status" role="status" hidden></p>
           <div class="maps" id="maps">
             <figure class="map-figure">
               <figcaption><span class="key key-a">A</span><span id="label-a"></span></figcaption>
@@ -149,6 +170,7 @@
           </div>
           <div id="map-tooltip" class="map-tooltip" aria-hidden="true" hidden>
             <strong id="area-name"></strong>
+            <div id="area-tax-households" hidden></div>
             <div class="tooltip-row"><span class="key key-a">A</span> <span id="area-a"></span></div>
             <div class="tooltip-row"><span class="key key-b">B</span> <span id="area-b"></span></div>
           </div>
@@ -163,7 +185,8 @@
             <p id="source-a"></p>
             <p id="source-b"></p>
             <p id="kernel-note" data-text="kernelNote" hidden>Le kernel est dessiné à l’échelle de la carte principale. Le pointillé marque la bande passante sélectionnée. Le dégradé représente le poids jusqu’à 60 km.</p>
-            <p data-text="boundaryNote">Contours des 1 702 bassins de vie du fond cartographique de l’étude. L’encart suit le périmètre de la Métropole du Grand Paris (IGN, 2024). Les couleurs représentent les valeurs par bassin de vie.</p>
+            <p id="map-boundary-note" data-text="boundaryNote">Contours des 1 702 bassins de vie du fond cartographique de l’étude. L’encart suit le périmètre de la Métropole du Grand Paris (IGN, 2024). Les couleurs représentent les valeurs par bassin de vie.</p>
+            <p id="map-cartogram-note" hidden></p>
             <p data-text="housingNote">La précarité résidentielle inclut le sans-abrisme et rapporte les cas renseignés aux foyers fiscaux locaux. La part de dossiers sans statut est de 13,2 % en 2018, 10,3 % en 2020 et 4,6 % en 2023.</p>
           </footer>
         </section>

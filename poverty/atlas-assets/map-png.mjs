@@ -1,5 +1,6 @@
 import { normalizeMapText } from "./map-font.mjs?v=20261214-15";
-import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, sideMargin, zoomStroke } from "./map-export-layout.mjs?v=20261215-39";
+import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, sideMargin } from "./map-export-layout.mjs?v=20261215-40";
+import { parisZoomStroke, strokeParisZoom } from "./map-zoom.mjs?v=20261215-40";
 
 const pixelsPerPoint = 6;
 const fontFamily = "Atlas Pagella";
@@ -19,8 +20,8 @@ function loadFonts() {
 }
 
 export async function createMapPng(input) {
-  const { areas, departmentOutlines = [] } = input;
-  const { height, frames, colors, swatches, labels, zoomLocator } = mapExportLayout(input);
+  const { areas, departmentOutlines = [], cartogramYear } = input;
+  const { height, frames, colors, swatches, labels, zoomLocator, kernel } = mapExportLayout(input);
   await loadFonts();
 
   const canvas = document.createElement("canvas");
@@ -35,6 +36,7 @@ export async function createMapPng(input) {
 
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
+  const cartogram = Number.isInteger(cartogramYear);
   for (const { key, left, top, factor, outline } of frames) {
     ctx.save();
     ctx.translate(left, top);
@@ -45,7 +47,7 @@ export async function createMapPng(input) {
       const path = new Path2D(area[key]);
       ctx.fillStyle = ctx.strokeStyle = colors[i];
       ctx.fill(path, "evenodd");
-      ctx.stroke(path);
+      if (!cartogram) ctx.stroke(path);
     }
     if (departmentOutlines.length) {
       const departmentPaths = new Path2D();
@@ -69,21 +71,46 @@ export async function createMapPng(input) {
   if (zoomLocator) {
     const { left, top, factor } = frames[0];
     const { path, mainX, mainY, insetX, insetY } = zoomLocator;
-    const locator = new Path2D(path);
-    locator.moveTo(mainX, mainY);
-    locator.lineTo(insetX, insetY);
+    const connector = new Path2D();
+    connector.moveTo(mainX, mainY);
+    connector.lineTo(insetX, insetY);
     ctx.save();
     ctx.translate(left, top);
     ctx.scale(factor, factor);
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = zoomStroke.haloWidth / factor;
-    ctx.stroke(locator);
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = zoomStroke.width / factor;
-    ctx.stroke(locator);
+    strokeParisZoom(ctx, connector, parisZoomStroke.connector, 1 / factor);
+    strokeParisZoom(ctx, new Path2D(path), parisZoomStroke.mainland, 1 / factor);
     ctx.restore();
+    const inset = frames.find(({ key }) => key === "paris");
+    if (inset?.outline) {
+      ctx.save();
+      ctx.translate(inset.left, inset.top);
+      ctx.scale(inset.factor, inset.factor);
+      strokeParisZoom(ctx, new Path2D(inset.outline), parisZoomStroke.inset, 1 / inset.factor);
+      ctx.restore();
+    }
   }
 
+  if (kernel) {
+    const { x, y, radius, bandwidthRadius, grays } = kernel;
+    const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    for (const [index, gray] of grays.entries()) {
+      gradient.addColorStop(index / (grays.length - 1), `rgb(${gray},${gray},${gray})`);
+    }
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, 2 * Math.PI);
+    ctx.fillStyle = gradient;
+    ctx.fill();
+    ctx.strokeStyle = "#a8a8a8";
+    ctx.lineWidth = 0.35;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, bandwidthRadius, 0, 2 * Math.PI);
+    ctx.setLineDash([1.35, 1.1]);
+    ctx.strokeStyle = "#f7f7f7";
+    ctx.stroke();
+    ctx.restore();
+  }
   for (const { x, y, width, height: barHeight, color } of swatches) {
     const left = Math.round(x * pixelsPerPoint) / pixelsPerPoint;
     const right = Math.round((x + width) * pixelsPerPoint) / pixelsPerPoint;
