@@ -1,5 +1,5 @@
 import { mapFonts, mapTextCodes, mapTextWidth } from "./map-font.mjs?v=20261214-15";
-import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, zoomStroke } from "./map-export-layout.mjs?v=20261214-28";
+import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, zoomStroke } from "./map-export-layout.mjs?v=20261214-29";
 
 const encoder = new TextEncoder();
 const number = (value) => String(Number(value.toFixed(4)));

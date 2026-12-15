@@ -77,8 +77,9 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
   }
   if (hasMissing) {
     swatches.push({ x: missingSwatchLeft, y: barTop, width: 6, height: barHeight, color: scale.missingColor });
+    const missingBaseline = barTop + 0.7 * missingSize;
     for (const [i, value] of missingLines.entries()) {
-      labels.push({ value, x: missingTextLeft, y: barBottom + 1 + (missingSize + 1) * i, size: missingSize, align: "left" });
+      labels.push({ value, x: missingTextLeft, y: missingBaseline + (missingSize + 1) * i, size: missingSize, align: "left" });
     }
   }
 
