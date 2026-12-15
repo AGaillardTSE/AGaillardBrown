@@ -1,5 +1,5 @@
 import { mapFonts, mapTextCodes, mapTextWidth } from "./map-font.mjs?v=20261214-15";
-import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, sideMargin } from "./map-export-layout.mjs?v=20261215-45";
+import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, sideMargin } from "./map-export-layout.mjs?v=20261215-47";
 import { parisZoomColor, parisZoomStroke } from "./map-zoom.mjs?v=20261215-40";
 
 const encoder = new TextEncoder();
@@ -139,7 +139,6 @@ export async function createMapPdf(input) {
       const ringRadius = radius * Math.min(1, (step + 0.5) / steps);
       commands.push(`${number(grays[step] / 255)} g`, circle(x, centerY, ringRadius), "f");
     }
-    commands.push("0.659 G 0.35 w", circle(x, centerY, radius), "S");
     commands.push("[1.35 1.1] 0 d 0.969 G 0.35 w", circle(x, centerY, bandwidthRadius), "S Q");
   }
   for (const { x, y, width, height: barHeight, color } of swatches) {

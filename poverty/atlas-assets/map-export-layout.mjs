@@ -1,5 +1,6 @@
 import { mapTextWidth } from "./map-font.mjs?v=20261214-15";
-import { interfaceText } from "./interface.mjs?v=20261215-40";
+import { interfaceText } from "./interface.mjs?v=20261215-47";
+import { kernelExtentKm, kernelOpacity } from "./map-kernel.mjs?v=20261215-47";
 
 const contentWidth = 224;
 export const sideMargin = 4;
@@ -130,15 +131,14 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, parisLocat
 
   let kernel = null;
   if (Number.isFinite(kernelBandwidth) && kernelBandwidth > 0) {
-    const extentKm = 60;
     const { kernelCenter, metersPerUnit } = map ?? {};
     const geographicScale = kernelCenter && Number.isFinite(metersPerUnit) && metersPerUnit > 0;
     const x = geographicScale ? mapLeft + kernelCenter.x * factor : 24;
     const y = geographicScale ? mapTop + kernelCenter.y * factor : mapTop + 32;
-    const radius = geographicScale ? extentKm * 1000 / metersPerUnit * factor : 12;
-    const bandwidthRadius = radius * kernelBandwidth / extentKm;
-    const grays = Array.from({ length: extentKm + 1 }, (_, km) =>
-      Math.round(255 * (1 - 0.85 * Math.exp(-0.5 * (km / kernelBandwidth) ** 2))));
+    const radius = geographicScale ? kernelExtentKm * 1000 / metersPerUnit * factor : 12;
+    const bandwidthRadius = radius * kernelBandwidth / kernelExtentKm;
+    const grays = Array.from({ length: kernelExtentKm + 1 }, (_, km) =>
+      Math.round(255 * (1 - kernelOpacity(km, kernelBandwidth))));
     kernel = { x, y, radius, bandwidthRadius, grays };
     labels.push({ value: "Kernel", x, y: y - radius - 4, size: annotationSize });
     labels.push({ value: `h = ${kernelBandwidth} km`, x, y: y + radius + 9, size: annotationSize });

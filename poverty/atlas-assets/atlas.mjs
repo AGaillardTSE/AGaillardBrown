@@ -1,8 +1,9 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
 import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-3";
-import { interfaceText, departmentText } from "./interface.mjs?v=20261215-41";
+import { interfaceText, departmentText } from "./interface.mjs?v=20261215-47";
 import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261215-46";
 import { parisZoomStroke, strokeParisZoom } from "./map-zoom.mjs?v=20261215-40";
+import { kernelExtentKm, kernelOpacity } from "./map-kernel.mjs?v=20261215-47";
 
 const element = (id) => document.getElementById(id);
 const query = new URL(window.location.href).searchParams;
@@ -754,10 +755,10 @@ async function start() {
           values: entry.values, scale: entry.scale, language: entry.language };
         let file;
         if (format === "png") {
-          const { createMapPng } = await import("./map-png.mjs?v=20261215-45");
+          const { createMapPng } = await import("./map-png.mjs?v=20261215-47");
           file = await createMapPng(input);
         } else {
-          const { createMapPdf } = await import("./map-pdf.mjs?v=20261215-45");
+          const { createMapPdf } = await import("./map-pdf.mjs?v=20261215-47");
           file = new Blob([await createMapPdf(input)], { type: "application/pdf" });
         }
         const url = URL.createObjectURL(file);
@@ -1047,8 +1048,7 @@ function drawMap(canvas, outlines, map, locator, kernels, first, second, alpha) 
 function drawKernel(ctx, map, kernels, scale) {
   ctx.save();
   const { x, y } = map.kernelCenter;
-  const extentKm = 60;
-  const outerRadius = extentKm * 1000 / map.metersPerUnit;
+  const outerRadius = kernelExtentKm * 1000 / map.metersPerUnit;
   const split = kernels.length === 2 && kernels[0].bandwidth !== kernels[1].bandwidth;
   const label = kernels[0].label ? `Kernel · ${kernels.map(({ label }) => label).join(" + ")}` : "Kernel";
   for (const [index, kernel] of (split ? kernels : kernels.slice(0, 1)).entries()) {
@@ -1057,10 +1057,8 @@ function drawKernel(ctx, map, kernels, scale) {
     const begin = split ? Math.PI * (0.5 + index) : 0;
     const end = split ? begin + Math.PI : 2 * Math.PI;
     const gradient = ctx.createRadialGradient(x, y, 0, x, y, outerRadius);
-    for (let km = 0; km <= extentKm; km += 1) {
-      const weight = Math.exp(-0.5 * (km / bandwidthKm) ** 2);
-      const gray = Math.round(255 * (1 - 0.85 * weight));
-      gradient.addColorStop(km / extentKm, `rgb(${gray},${gray},${gray})`);
+    for (let km = 0; km <= kernelExtentKm; km += 1) {
+      gradient.addColorStop(km / kernelExtentKm, `rgba(0,0,0,${kernelOpacity(km, bandwidthKm)})`);
     }
     ctx.beginPath();
     ctx.arc(x, y, outerRadius, begin, end);
@@ -1075,10 +1073,6 @@ function drawKernel(ctx, map, kernels, scale) {
     ctx.stroke();
     ctx.setLineDash([]);
   }
-  ctx.beginPath();
-  ctx.arc(x, y, outerRadius, 0, 2 * Math.PI);
-  ctx.strokeStyle = "#a8a8a8";
-  ctx.stroke();
   ctx.fillStyle = mapLabelColor;
   ctx.textAlign = "center";
   ctx.font = mapLabelFont;

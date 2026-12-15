@@ -1,5 +1,5 @@
 import { normalizeMapText } from "./map-font.mjs?v=20261214-15";
-import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, sideMargin } from "./map-export-layout.mjs?v=20261215-45";
+import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth, sideMargin } from "./map-export-layout.mjs?v=20261215-47";
 import { parisZoomStroke, strokeParisZoom } from "./map-zoom.mjs?v=20261215-40";
 
 const pixelsPerPoint = 6;
@@ -101,13 +101,11 @@ export async function createMapPng(input) {
     ctx.arc(x, y, radius, 0, 2 * Math.PI);
     ctx.fillStyle = gradient;
     ctx.fill();
-    ctx.strokeStyle = "#a8a8a8";
-    ctx.lineWidth = 0.35;
-    ctx.stroke();
     ctx.beginPath();
     ctx.arc(x, y, bandwidthRadius, 0, 2 * Math.PI);
     ctx.setLineDash([1.35, 1.1]);
     ctx.strokeStyle = "#f7f7f7";
+    ctx.lineWidth = 0.35;
     ctx.stroke();
     ctx.restore();
   }
