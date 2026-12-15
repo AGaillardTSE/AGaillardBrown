@@ -45,8 +45,9 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, values, sc
   const barHeight = 7;
   const barBottom = barTop + barHeight;
   const legendSize = 9.5;
+  const missingSize = 8.5;
   const missingLines = hasMissing ? (language === "fr" ? ["Données", "manquantes"] : ["Missing", "data"]) : [];
-  const missingTextWidth = Math.max(0, ...missingLines.map((line) => mapTextWidth(line, legendSize, false)));
+  const missingTextWidth = Math.max(0, ...missingLines.map((line) => mapTextWidth(line, missingSize, false)));
   const missingTextLeft = pageWidth - sidePadding - missingTextWidth;
   const missingSwatchLeft = missingTextLeft - 8;
   const barRight = hasMissing ? Math.min(176, missingSwatchLeft - 3) : 176;
@@ -76,7 +77,7 @@ export function mapExportLayout({ areas, franceOutline, parisOutline, values, sc
   if (hasMissing) {
     swatches.push({ x: missingSwatchLeft, y: barTop, width: 6, height: barHeight, color: scale.missingColor });
     for (const [i, value] of missingLines.entries()) {
-      labels.push({ value, x: missingTextLeft, y: barBottom + 1 + 10.5 * i, size: legendSize, align: "left" });
+      labels.push({ value, x: missingTextLeft, y: barBottom + 1 + (missingSize + 1) * i, size: missingSize, align: "left" });
     }
   }
 

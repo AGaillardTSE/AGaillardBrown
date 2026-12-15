@@ -1,5 +1,5 @@
 import { normalizeMapText } from "./map-font.mjs?v=20261214-15";
-import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth } from "./map-export-layout.mjs?v=20261214-26";
+import { departmentBorder, ink, mapExportLayout, pageWidth, perimeterWidth } from "./map-export-layout.mjs?v=20261214-27";
 
 const pixelsPerPoint = 6;
 const fontFamily = "Atlas Pagella";
