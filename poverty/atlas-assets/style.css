@@ -85,6 +85,8 @@ select { background-color: var(--white); background-image: url("data:image/svg+x
 .maps-panel .panel-header { margin-bottom: 10px; }
 h2 { margin: 0; font-family: Georgia, serif; font-weight: 500; font-size: 1.53rem; letter-spacing: -.015em; }
 .maps-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.legend-spacing { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-soft); font-size: .8rem; font-weight: 650; }
+.legend-spacing select { width: auto; min-height: 36px; padding-block: 5px; font-weight: 400; }
 .map-downloads { position: relative; }
 .map-downloads summary { display: flex; align-items: center; gap: 9px; min-height: 36px; padding: 5px 10px; border: 1px solid var(--line); background: var(--white); color: var(--ink-soft); cursor: pointer; font-size: .8rem; font-weight: 650; }
 .map-downloads summary::-webkit-details-marker { display: none; }

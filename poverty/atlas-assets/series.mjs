@@ -5,7 +5,15 @@ const declines = ["#285a9f", "#4f7fba", "#8ab3dc", "#c6d9ed", "#e8f0f7"];
 const increases = ["#fde8e0", "#f7c2ad", "#ef8b7b", "#d95270", "#bd2357"];
 const orderedYears = (record) => Object.keys(record).map(Number).sort((a, b) => a - b);
 
-function binsBetween(values, bins) {
+function closestCut(cumulative, from, to, target) {
+  let best = from;
+  for (let candidate = from + 1; candidate <= to; candidate += 1) {
+    if (Math.abs(cumulative[candidate] - target) < Math.abs(cumulative[best] - target)) best = candidate;
+  }
+  return best;
+}
+
+function binsBetween(values, bins, spacing) {
   const frequencies = new Map();
   for (const value of values) frequencies.set(value, (frequencies.get(value) ?? 0) + 1);
   const unique = [...frequencies.keys()].sort((a, b) => a - b);
@@ -13,16 +21,25 @@ function binsBetween(values, bins) {
   if (cuts < 1) return [];
   let running = 0;
   const cumulative = unique.map((value) => (running += frequencies.get(value)) / values.length);
+  if (spacing === "quantiles" || spacing === "upper-tail") {
+    const tail = spacing === "upper-tail" ? [.9, .95, .975, .99] : [];
+    const body = bins - 1 - tail.length;
+    const targets = [...Array.from({ length: body }, (_, index) =>
+      (index + 1) * (tail[0] ?? 1) / (body + 1)), ...tail];
+    // Use gaps between observed values so ties stay together and classes have observations.
+    const indices = new Set(targets.map((target) => closestCut(cumulative, 0, unique.length - 2, target)));
+    return [...indices].map((index) => {
+      const midpoint = unique[index] / 2 + unique[index + 1] / 2;
+      return midpoint < unique[index + 1] ? midpoint : unique[index];
+    });
+  }
   const breaks = [];
   let previous = -1;
   for (let cut = 1; cut <= cuts; cut += 1) {
     const pos = cut * (ranking.length - 1) / (cuts + 1);
     const lo = Math.floor(pos);
     const target = ranking[lo] + (pos - lo) * (ranking[lo + 1] - ranking[lo]);
-    let best = previous + 1;
-    for (let candidate = best + 1; candidate <= unique.length - 2 - (cuts - cut); candidate += 1) {
-      if (Math.abs(cumulative[candidate] - target) < Math.abs(cumulative[best] - target)) best = candidate;
-    }
+    const best = closestCut(cumulative, previous + 1, unique.length - 2 - (cuts - cut), target);
     breaks.push(unique[best] + (unique[best + 1] - unique[best]) / 2);
     previous = best;
   }
@@ -44,7 +61,7 @@ function ramp(palette, count) {
   });
 }
 
-export function annualLegend(values, change, palette = levels, language) {
+export function annualLegend(values, change, palette = levels, language, spacing = "original") {
   const observed = values.filter(Number.isFinite);
   const digits = (numbers) => {
     for (let precision = 3; precision <= 16; precision += 1) {
@@ -68,14 +85,18 @@ export function annualLegend(values, change, palette = levels, language) {
   const negative = observed.filter((value) => value < 0);
   const positive = observed.filter((value) => value >= 0);
   if (change && negative.length && positive.length) {
-    const leftCount = Math.min(8, Math.max(4, Math.round(12 * negative.length / count)));
-    const left = binsBetween(negative, leftCount);
-    const right = binsBetween(positive, 12 - leftCount);
-    // A midpoint between the last negative and first nonnegative separates the two filled classes.
-    breaks = [...left, (Math.max(...negative) + Math.min(...positive)) / 2, ...right];
-    colors = [...ramp(declines, left.length + 1), ...ramp(increases, right.length + 1)];
+    // A midpoint between the last negative and first nonnegative separates the colors at zero.
+    const signBoundary = (Math.max(...negative) + Math.min(...positive)) / 2;
+    if (spacing === "quantiles" || spacing === "upper-tail") {
+      breaks = [...new Set([...binsBetween(observed, 11, spacing), signBoundary])].sort((a, b) => a - b);
+    } else {
+      const leftCount = Math.min(8, Math.max(4, Math.round(12 * negative.length / count)));
+      breaks = [...binsBetween(negative, leftCount), signBoundary, ...binsBetween(positive, 12 - leftCount)];
+    }
+    const negativeBins = breaks.indexOf(signBoundary) + 1;
+    colors = [...ramp(declines, negativeBins), ...ramp(increases, breaks.length + 1 - negativeBins)];
   } else {
-    breaks = binsBetween(observed, 12);
+    breaks = binsBetween(observed, 12, spacing);
     colors = ramp(change ? (negative.length ? declines : increases) : palette, breaks.length + 1);
   }
   return { breaks, colors, labels: digits([min, ...breaks, max]), min, max, count, missingColor };

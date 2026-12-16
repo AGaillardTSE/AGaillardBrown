@@ -6,8 +6,8 @@
   <meta name="description" content="Comparez les indicateurs locaux par bassin de vie ou département en France métropolitaine.">
   <meta name="theme-color" content="#0b1020">
   <title>Atlas Extreme Poverty in Wealthy Nations: Evidence from France</title>
-  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261215-41">
-  <script type="module" src="./atlas-assets/atlas.mjs?v=20261215-52"></script>
+  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261215-53">
+  <script type="module" src="./atlas-assets/atlas.mjs?v=20261215-53"></script>
 </head>
 <body>
   <header class="masthead">
@@ -79,6 +79,14 @@
                 <button type="button" data-geography="basin" aria-pressed="true">BVA</button>
                 <button type="button" data-geography="department" data-text="geographyDepartments" aria-pressed="false">Département</button>
               </div>
+              <label class="legend-spacing">
+                <span data-text="legendSpacing">Classes</span>
+                <select id="legend-spacing" aria-controls="legend-a legend-b overlay-legend-a overlay-legend-b">
+                  <option value="original" data-text="legendOriginal">Originales</option>
+                  <option value="quantiles" data-text="legendQuantiles">Quantiles</option>
+                  <option value="upper-tail" data-text="legendUpperTail" data-title="legendUpperTailHint">Haut de distribution</option>
+                </select>
+              </label>
               <details class="map-downloads" id="map-downloads">
                 <summary data-text="download">Télécharger</summary>
                 <div class="map-download-options">

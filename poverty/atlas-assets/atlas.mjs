@@ -1,7 +1,7 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
 import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-3";
-import { interfaceText, departmentText } from "./interface.mjs?v=20261215-52";
-import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261215-46";
+import { interfaceText, departmentText } from "./interface.mjs?v=20261215-53";
+import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261215-53";
 import { parisZoomStroke, strokeParisZoom } from "./map-zoom.mjs?v=20261215-40";
 import { kernelExtentKm, kernelOpacity } from "./map-kernel.mjs?v=20261215-47";
 
@@ -60,6 +60,7 @@ const departmentBordersToggle = element("department-borders-toggle");
 const parisZoomToggle = element("paris-zoom-toggle");
 const kernelToggle = element("map-kernel-toggle");
 const cartogramToggle = element("map-cartogram-toggle");
+const legendSpacing = element("legend-spacing");
 const missingKey = element("map-export-missing-key");
 const populationWeighting = element("population-weighting");
 const logBoth = element("log-both");
@@ -437,15 +438,23 @@ async function start() {
       return;
     }
     if (request !== seriesRequest) return;
+    const spacing = legendSpacing.value;
     const next = entries.map((entry, index) => {
       const { key, variable } = controls[index];
       const state = requested[index];
       const change = state.mode === "change";
       const periodLabel = change ? copy.changePeriod(state.start, state.year) : copy.levelPeriod(state.year);
       const palette = legends.level2023[state.variable]?.colors;
-      const legend = entry.legend ?? annualLegend(entry.values, change, palette, language);
+      const legend = spacing === "original" && entry.legend
+        ? entry.legend : annualLegend(entry.values, change, palette, language, spacing);
       const tickValues = [legend.min, ...legend.breaks, legend.max];
-      const scale = pdfScale({ ...legend, labels: legend.labels.map((label, index) => formatLegendTick(label, tickValues[index])) });
+      let labels = legend.labels.map((label, index) => formatLegendTick(label, tickValues[index]));
+      if (spacing !== "original" && legend.min !== legend.max && new Set(labels).size < labels.length) {
+        const scientific = new Intl.NumberFormat(language, { notation: "scientific", maximumFractionDigits: 3 });
+        labels = labels.map((label, index) => tickValues[index] && labels.indexOf(label) !== labels.lastIndexOf(label)
+          ? scientific.format(tickValues[index]) : label);
+      }
+      const scale = pdfScale({ ...legend, labels });
       const unit = baseUnitLabel(entry.baseUnit,
         entry.baseUnitEn ?? (entry.unit === entry.baseUnit ? entry.unitEn : null));
       const mapLabel = `${indicatorLabel(state.variable)} (${unit})`;
@@ -471,7 +480,8 @@ async function start() {
       const years = change ? `${state.start}-${state.year}` : state.year;
       const geography = departmentView ? "department" : "bva";
       const width = entry.bandwidth ? `-${entry.bandwidth}km` : "";
-      const exportName = `map-${state.variable}-${geography}-${years}${width}`;
+      const legendSuffix = spacing === "original" ? "" : `-${spacing}`;
+      const exportName = `map-${state.variable}-${geography}-${years}${width}${legendSuffix}`;
       return { ...entry, axisLabel, exportName, scale, language };
     });
     selection = next;
@@ -785,6 +795,12 @@ async function start() {
   for (const mode of ["compare", "overlay"]) {
     element(mode).addEventListener("click", () => chooseLayout(mode));
   }
+  const savedSpacing = query.get("legend");
+  legendSpacing.value = ["quantiles", "upper-tail"].includes(savedSpacing) ? savedSpacing : "original";
+  legendSpacing.addEventListener("change", () => {
+    setMapPreference("legend", legendSpacing.value === "original" ? "" : legendSpacing.value);
+    updateSeries();
+  });
   departmentBordersToggle.checked = query.get("borders") !== "off";
   departmentBordersToggle.addEventListener("change", () => {
     setMapPreference("borders", departmentBordersToggle.checked ? "" : "off");
