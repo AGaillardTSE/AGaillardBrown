@@ -25,7 +25,7 @@ export const interfaceText = {
     parisZoom: "Zoom Paris",
     mapDesign: "Apparence des cartes",
     mapKernel: "Kernel",
-    mapCartogram: "Pondérer par les foyers fiscaux",
+    mapCartogram: "Pondérer par foyers fiscaux",
     mapCartogramLoading: "Chargement du cartogramme IRCOM…",
     mapCartogramError: "Impossible de charger le cartogramme IRCOM. Réessayez.",
     mapCartogramNote: (year) => `La surface de chaque cercle est proportionnelle au nombre de foyers fiscaux du bassin de vie (DGFiP, IRCOM ${year}). La position des cercles est approximative.`,
