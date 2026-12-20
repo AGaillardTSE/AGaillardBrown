@@ -97,6 +97,25 @@ h2 { margin: 0; font-family: Georgia, serif; font-weight: 500; font-size: 1.53re
 .map-download-options button:hover:enabled { background: var(--paper); color: var(--pink-dark); }
 .map-export-status { margin: 0 0 10px; color: var(--muted); font-size: .85rem; }
 .map-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 13px; }
+@container (min-width: 830px) and (max-width: 1140px) {
+  .maps-heading, .map-actions, .maps-panel .map-design { column-gap: 8px; }
+  .maps-panel .toggle button { padding-inline: 5px; font-size: .8rem; }
+  .maps-panel .map-downloads summary { padding-inline: 7px; gap: 6px; }
+  .map-actions .correlation-switch { font-size: .8rem; gap: 5px; }
+  .maps-heading .legend-spacing select, .maps-panel .map-export-key select {
+    field-sizing: content;
+    min-width: 90px;
+    padding-inline: 7px 24px;
+  }
+}
+@container (max-width: 829px) {
+  .maps-panel .panel-header { row-gap: 5px; }
+  .map-actions { flex: 1 1 100%; }
+  .map-actions .toggle { margin-inline-start: auto; }
+}
+@container (max-width: 535px) {
+  .map-actions .toggle { margin-inline-start: 0; }
+}
 .map-design { display: flex; flex: 0 0 100%; flex-wrap: wrap; align-items: center; gap: 3px 14px; }
 .map-design-label { color: var(--ink-soft); font-size: .8rem; font-weight: 650; }
 .map-design .correlation-switch { min-height: 34px; font-size: .8rem; }

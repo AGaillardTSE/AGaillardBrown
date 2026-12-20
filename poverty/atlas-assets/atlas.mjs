@@ -1,7 +1,7 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
 import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-3";
-import { interfaceText, departmentText } from "./interface.mjs?v=20261220-55";
-import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261215-53";
+import { interfaceText, departmentText } from "./interface.mjs?v=20261220-56";
+import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261220-56";
 import { parisZoomStroke, strokeParisZoom } from "./map-zoom.mjs?v=20261215-40";
 import { kernelExtentKm, kernelOpacity } from "./map-kernel.mjs?v=20261215-47";
 
@@ -58,6 +58,7 @@ const closeCorrelation = element("close-correlation");
 const reopenCorrelation = element("show-correlation");
 const departmentBordersToggle = element("department-borders-toggle");
 const centersToggle = element("rdc-centers-toggle");
+const fixedScaleToggle = element("fixed-scale-toggle");
 const parisZoomToggle = element("paris-zoom-toggle");
 const kernelToggle = element("map-kernel-toggle");
 const cartogramToggle = element("map-cartogram-toggle");
@@ -473,10 +474,16 @@ async function start() {
       return { ...state, selectedWidth, selectorId };
     });
     if (!initial) seriesStatus("seriesLoading");
-    let entries;
+    const spacing = legendSpacing.value;
+    const fixed = fixedScaleToggle.checked;
+    let entries, fixedLegends;
     try {
-      entries = await Promise.all(requested.map(({ variable, selectedWidth, mode, start, year }) =>
-        catalog.get(variable, selectedWidth, mode, start, year)));
+      [entries, fixedLegends] = await Promise.all([
+        Promise.all(requested.map(({ variable, selectedWidth, mode, start, year }) =>
+          catalog.get(variable, selectedWidth, mode, start, year))),
+        fixed ? Promise.all(requested.map(({ variable, selectedWidth, mode, year }) =>
+          catalog.fixedLegend(variable, selectedWidth, mode, year, language, spacing))) : [],
+      ]);
     } catch (error) {
       if (request !== seriesRequest) return;
       if (initial) throw error;
@@ -485,18 +492,26 @@ async function start() {
       return;
     }
     if (request !== seriesRequest) return;
-    const spacing = legendSpacing.value;
+    element("fixed-scale-note").hidden = !fixed;
+    const scaleStatus = element("scale-status");
+    const [a, b] = requested;
+    scaleStatus.hidden = !fixed || a.variable !== b.variable || fixedLegends[0] === fixedLegends[1];
+    if (!scaleStatus.hidden) {
+      scaleStatus.textContent = a.mode !== b.mode ? copy.separateModes :
+        a.selectedWidth !== b.selectedWidth ? copy.separateKernels :
+        entries[0].baseUnit !== entries[1].baseUnit ? copy.separateUnits : copy.separateSeries;
+    }
     const next = entries.map((entry, index) => {
       const { key, variable } = controls[index];
       const state = requested[index];
       const change = state.mode === "change";
       const periodLabel = change ? copy.changePeriod(state.start, state.year) : copy.levelPeriod(state.year);
       const palette = legends.level2023[state.variable]?.colors;
-      const legend = spacing === "original" && entry.legend
-        ? entry.legend : annualLegend(entry.values, change, palette, language, spacing);
+      const legend = fixedLegends[index] ?? (spacing === "original" && entry.legend
+        ? entry.legend : annualLegend(entry.values, change, palette, language, spacing));
       const tickValues = [legend.min, ...legend.breaks, legend.max];
       let labels = legend.labels.map((label, index) => formatLegendTick(label, tickValues[index]));
-      if (spacing !== "original" && legend.min !== legend.max && new Set(labels).size < labels.length) {
+      if ((fixed || spacing !== "original") && legend.min !== legend.max && new Set(labels).size < labels.length) {
         const scientific = new Intl.NumberFormat(language, { notation: "scientific", maximumFractionDigits: 3 });
         labels = labels.map((label, index) => tickValues[index] && labels.indexOf(label) !== labels.lastIndexOf(label)
           ? scientific.format(tickValues[index]) : label);
@@ -528,7 +543,7 @@ async function start() {
       const geography = departmentView ? "department" : "bva";
       const width = entry.bandwidth ? `-${entry.bandwidth}km` : "";
       const legendSuffix = spacing === "original" ? "" : `-${spacing}`;
-      const exportName = `map-${state.variable}-${geography}-${years}${width}${legendSuffix}`;
+      const exportName = `map-${state.variable}-${geography}-${years}${width}${legendSuffix}${fixed ? "-fixed-scale" : ""}`;
       return { ...entry, axisLabel, exportName, scale, language };
     });
     selection = next;
@@ -829,7 +844,7 @@ async function start() {
   for (const button of exportButtons) {
     button.addEventListener("click", async () => {
       const entry = selection[Number(button.dataset.mapExport)];
-      if (!entry) return;
+      if (!entry || !element("series-status").hidden) return;
       const { format } = button.dataset;
       const useCartogram = cartogramActive;
       const exportOutlines = !useCartogram && departmentBordersToggle.checked ? outlines : [];
@@ -881,6 +896,11 @@ async function start() {
     element(mode).addEventListener("click", () => chooseLayout(mode));
   }
   const savedSpacing = query.get("legend");
+  fixedScaleToggle.checked = query.get("scale") === "fixed";
+  fixedScaleToggle.addEventListener("change", () => {
+    setMapPreference("scale", fixedScaleToggle.checked ? "fixed" : "");
+    updateSeries();
+  });
   legendSpacing.value = ["quantiles", "upper-tail"].includes(savedSpacing) ? savedSpacing : "original";
   legendSpacing.addEventListener("change", () => {
     setMapPreference("legend", legendSpacing.value === "original" ? "" : legendSpacing.value);

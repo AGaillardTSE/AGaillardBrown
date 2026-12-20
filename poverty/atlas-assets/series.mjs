@@ -236,22 +236,45 @@ export function createSeriesCatalog(data, legends, ...parts) {
     };
   }
 
-  return { bandwidths, levelYears, yearPairs, get };
+  // Build one legend from the same series used for the maps, including the
+  // published reference periods. The two selected years never define its range.
+  const fixedLegends = new Map();
+  function fixedLegend(id, bandwidth, mode, to, language, spacing) {
+    const band = annual[id][bandwidth];
+    const change = mode === "change";
+    const group = (year) => band.years[year].group ?? "";
+    const unit = (year) => change ? band.comparisonUnit ?? band.change :
+      band.years[year].unit ?? variables.get(id).baseUnit;
+    const compatible = (year) => group(year) === group(to) && unit(year) === unit(to);
+    const key = JSON.stringify([id, bandwidth, mode, group(to), unit(to), language, spacing]);
+    if (fixedLegends.has(key)) return fixedLegends.get(key);
+
+    const values = [];
+    if (change) {
+      for (const [from, ends] of yearPairs(id, bandwidth)) {
+        for (const end of ends) {
+          if (compatible(end)) values.push(...get(id, bandwidth, mode, from, end).values);
+        }
+      }
+    } else {
+      for (const year of levelYears(id, bandwidth)) {
+        if (compatible(year)) values.push(...get(id, bandwidth, mode, null, year).values);
+      }
+    }
+    const legend = annualLegend(values, change, legends.level2023[id]?.colors, language, spacing);
+    if (!legend.count) throw new Error(`Échelle fixe indisponible pour ${id}`);
+    fixedLegends.set(key, legend);
+    return legend;
+  }
+
+  return { bandwidths, levelYears, yearPairs, get, fixedLegend };
 }
 
 export function createLazySeriesCatalog(data, legends, index, loadPart) {
   const startup = createSeriesCatalog(data, legends);
   const loads = new Map();
 
-  async function get(id, bandwidth, mode, from, to) {
-    const period = referencePeriod(mode, from, to);
-    const saved = data.series[period]?.[id];
-    if (saved?.values && (saved.kernel ? 20 : 0) === bandwidth && legends[period][id].count) {
-      const entry = startup.get(id, bandwidth, mode, from, to);
-      const source = mode === "level" ? index[id][bandwidth].level2023Source : undefined;
-      return { ...entry, source: source ?? entry.source };
-    }
-
+  function loadCatalog(id) {
     if (!loads.has(id)) {
       const load = Promise.resolve().then(() => loadPart(id)).then((part) => {
         if (Object.keys(part.series).length !== 1 || !part.series[id] ||
@@ -267,7 +290,18 @@ export function createLazySeriesCatalog(data, legends, index, loadPart) {
       });
       loads.set(id, load);
     }
-    const catalog = await loads.get(id);
+    return loads.get(id);
+  }
+
+  async function get(id, bandwidth, mode, from, to) {
+    const period = referencePeriod(mode, from, to);
+    const saved = data.series[period]?.[id];
+    if (saved?.values && (saved.kernel ? 20 : 0) === bandwidth && legends[period][id].count) {
+      const entry = startup.get(id, bandwidth, mode, from, to);
+      const source = mode === "level" ? index[id][bandwidth].level2023Source : undefined;
+      return { ...entry, source: source ?? entry.source };
+    }
+    const catalog = await loadCatalog(id);
     return catalog.get(id, bandwidth, mode, from, to);
   }
 
@@ -275,6 +309,7 @@ export function createLazySeriesCatalog(data, legends, index, loadPart) {
     bandwidths: (id) => Object.keys(index[id]).map(Number).sort((a, b) => a - b),
     levelYears: (id, bandwidth) => index[id][bandwidth].levels,
     yearPairs: (id, bandwidth) => new Map(index[id][bandwidth].changes),
+    fixedLegend: async (id, ...args) => (await loadCatalog(id)).fixedLegend(id, ...args),
     get,
   };
 }
