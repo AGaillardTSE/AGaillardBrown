@@ -20,7 +20,7 @@ function loadFonts() {
 }
 
 export async function createMapPng(input) {
-  const { areas, departmentOutlines = [], cartogramYear } = input;
+  const { areas, departmentOutlines = [], cartogramYear, centers } = input;
   const { height, frames, colors, swatches, labels, zoomLocator, kernel } = mapExportLayout(input);
   await loadFonts();
 
@@ -90,6 +90,25 @@ export async function createMapPng(input) {
     }
   }
 
+  if (centers && !cartogram) {
+    for (const { key, left, top, factor } of frames) {
+      const points = key === "d" ? centers.main : centers.inset;
+      const radius = key === "d" ? 1.85 : 1.55;
+      ctx.save();
+      ctx.translate(left, top);
+      ctx.scale(factor, factor);
+      ctx.fillStyle = "#102b42";
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 0.65;
+      for (const [x, y] of points) {
+        ctx.beginPath();
+        ctx.arc(x, y, radius + ctx.lineWidth / 2, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
   if (kernel) {
     const { x, y, radius, bandwidthRadius, grays } = kernel;
     const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);

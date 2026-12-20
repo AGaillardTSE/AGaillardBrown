@@ -6,8 +6,8 @@
   <meta name="description" content="Comparez les indicateurs locaux par bassin de vie ou département en France métropolitaine.">
   <meta name="theme-color" content="#0b1020">
   <title>Atlas Extreme Poverty in Wealthy Nations: Evidence from France</title>
-  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261215-53">
-  <script type="module" src="./atlas-assets/atlas.mjs?v=20261215-53"></script>
+  <link rel="stylesheet" href="./atlas-assets/style.css?v=20261219-54">
+  <script type="module" src="./atlas-assets/atlas.mjs?v=20261219-54"></script>
 </head>
 <body>
   <header class="masthead">
@@ -98,6 +98,11 @@
               </details>
             </div>
             <div class="map-actions">
+              <label class="correlation-switch" id="rdc-control">
+                <input type="checkbox" role="switch" id="rdc-centers-toggle" aria-controls="map-a map-b map-overlay" aria-describedby="rdc-note">
+                <span class="switch-track" aria-hidden="true"></span>
+                <span data-text="rdcCenters">Centres RdC</span>
+              </label>
               <div class="toggle" role="group" aria-label="Disposition des cartes" data-aria="views">
                 <button type="button" id="compare" data-text="compare" aria-pressed="true">Côte à côte</button>
                 <button type="button" id="overlay" data-text="overlay" aria-pressed="false">Superposition</button>
@@ -137,6 +142,7 @@
           </header>
           <p id="map-export-status" class="map-export-status" role="status" hidden></p>
           <p id="map-cartogram-status" class="map-export-status" role="status" hidden></p>
+          <p id="rdc-status" class="map-export-status" role="status" hidden></p>
           <div class="maps" id="maps">
             <figure class="map-figure">
               <figcaption><span class="key key-a">A</span><span id="label-a"></span></figcaption>
@@ -179,6 +185,7 @@
           </div>
           <div id="map-tooltip" class="map-tooltip" aria-hidden="true" hidden>
             <strong id="area-name"></strong>
+            <div id="area-center" hidden></div>
             <div id="area-tax-households" hidden></div>
             <div class="tooltip-row"><span class="key key-a">A</span> <span id="area-a"></span></div>
             <div class="tooltip-row"><span class="key key-b">B</span> <span id="area-b"></span></div>
@@ -187,12 +194,14 @@
             <span class="missing-key" aria-hidden="true"></span>
             <span id="missing-b-hatch" class="missing-key hatched" aria-hidden="true" hidden></span>
             <span data-text="missing">Donnée manquante</span>
+            <span class="rdc-key" id="rdc-key" data-text="rdcKey" hidden>Centres RdC · 2026</span>
             <button type="button" class="subtle chart-reopen" id="show-correlation" aria-controls="chart-panel" data-text="showCorrelation" hidden>Afficher la corrélation</button>
           </div>
           <footer class="map-footnote" aria-labelledby="sources-title">
             <h3 id="sources-title" data-text="notes">Données et méthode</h3>
             <p id="source-a"></p>
             <p id="source-b"></p>
+            <p id="rdc-note" hidden><a href="https://www.restosducoeur.org/associations-departementales/" data-text="rdcSource" target="_blank" rel="noopener">Annuaire des Restos du Cœur</a> · <span data-text="rdcNote"></span></p>
             <p id="kernel-note" data-text="kernelNote" hidden>Le kernel est dessiné à l’échelle de la carte principale. Le pointillé marque la bande passante sélectionnée. Le dégradé illustre la diminution du poids avec la distance.</p>
             <p id="map-boundary-note" data-text="boundaryNote">Contours des 1 702 bassins de vie du fond cartographique de l’étude. L’encart suit le périmètre de la Métropole du Grand Paris (IGN, 2024). Les couleurs représentent les valeurs par bassin de vie.</p>
             <p id="map-cartogram-note" hidden></p>

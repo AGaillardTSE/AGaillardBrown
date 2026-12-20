@@ -93,7 +93,7 @@ async function makePdf(height, commands, fonts, drawDepartmentBorders) {
 }
 
 export async function createMapPdf(input) {
-  const { areas, departmentOutlines = [], cartogramYear } = input;
+  const { areas, departmentOutlines = [], cartogramYear, centers } = input;
   const { height, frames, colors, swatches, labels, zoomLocator, kernel } = mapExportLayout(input);
   const fonts = await mapFonts();
   const commands = [`1 g 0 0 ${pageWidth} ${number(height)} re f`, `q 1 0 0 1 ${sideMargin} 0 cm`];
@@ -128,6 +128,17 @@ export async function createMapPdf(input) {
     if (inset?.outline) {
       commands.push(`q ${number(inset.factor)} 0 0 ${number(-inset.factor)} ${number(inset.left)} ${number(height - inset.top)} cm`,
         ...zoomPath(polygon(inset.outline), parisZoomStroke.inset, inset.factor), "Q");
+    }
+  }
+  if (centers && !Number.isInteger(cartogramYear)) {
+    for (const { key, left, top, factor } of frames) {
+      const points = key === "d" ? centers.main : centers.inset;
+      const radius = key === "d" ? 1.85 : 1.55;
+      const halo = 0.65;
+      commands.push(`q ${number(factor)} 0 0 ${number(-factor)} ${number(left)} ${number(height - top)} cm`,
+        `${rgb("#102b42")} rg 1 G ${halo} w`);
+      for (const [x, y] of points) commands.push(circle(x, y, radius + halo / 2), "B");
+      commands.push("Q");
     }
   }
   if (kernel) {

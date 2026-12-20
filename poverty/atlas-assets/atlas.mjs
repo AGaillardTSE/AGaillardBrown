@@ -1,6 +1,6 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
 import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-3";
-import { interfaceText, departmentText } from "./interface.mjs?v=20261215-53";
+import { interfaceText, departmentText } from "./interface.mjs?v=20261219-54";
 import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261215-53";
 import { parisZoomStroke, strokeParisZoom } from "./map-zoom.mjs?v=20261215-40";
 import { kernelExtentKm, kernelOpacity } from "./map-kernel.mjs?v=20261215-47";
@@ -57,6 +57,7 @@ const chartPanel = element("chart-panel");
 const closeCorrelation = element("close-correlation");
 const reopenCorrelation = element("show-correlation");
 const departmentBordersToggle = element("department-borders-toggle");
+const centersToggle = element("rdc-centers-toggle");
 const parisZoomToggle = element("paris-zoom-toggle");
 const kernelToggle = element("map-kernel-toggle");
 const cartogramToggle = element("map-cartogram-toggle");
@@ -153,6 +154,10 @@ async function start() {
   let paths = geographicPaths;
   let cartogram;
   let cartogramActive = false;
+  let centers = null;
+  const centerAreas = new WeakMap();
+  let centersEnabled = query.get("centers") === "on";
+  let centersStatus = "";
   let kernelEnabled = query.get("kernel") !== "off";
   const departmentOutlines = { main: new Path2D(), inset: new Path2D() };
   for (const department of outlines) {
@@ -310,7 +315,49 @@ async function start() {
     hideTooltip();
   }
 
+  function activeCenters() {
+    return centersEnabled && !cartogramActive ? centers : null;
+  }
+
+  function updateCenterControls() {
+    centersToggle.checked = centersEnabled && !cartogramActive;
+    centersToggle.disabled = cartogramActive || centersStatus === "rdcLoading";
+    element("rdc-control").title = cartogramActive ? text().rdcUnavailable : "";
+    element("rdc-key").hidden = element("rdc-note").hidden = !activeCenters();
+    const status = element("rdc-status");
+    status.textContent = centersStatus ? text()[centersStatus] : "";
+    status.hidden = !centersStatus || cartogramActive;
+  }
+
+  async function changeCenters(enabled) {
+    centersEnabled = enabled;
+    centersStatus = "";
+    if (enabled && !centers) {
+      centersStatus = "rdcLoading";
+      updateCenterControls();
+      try {
+        const sites = await readData("rdc-centers.json");
+        for (const points of [sites.main, sites.inset]) {
+          if (!Array.isArray(points) || !points.length || !points.every(([x, y, label]) =>
+            Number.isFinite(x) && x >= 0 && x <= mapWidth && Number.isFinite(y) && y >= 0 && y <= mapHeight &&
+            typeof label === "string" && label.length)) throw new Error("Invalid RdC locations");
+        }
+        centers = sites;
+        centersStatus = "";
+      } catch (error) {
+        console.error(error);
+        centersEnabled = false;
+        centersStatus = "rdcError";
+      }
+    }
+    setMapPreference("centers", centersEnabled ? "on" : "");
+    hideTooltip();
+    updateCenterControls();
+    scheduleDraw();
+  }
+
   function updateMapDesign() {
+    updateCenterControls();
     const kernelAvailable = !cartogramActive && selection.some((item) => item?.bandwidth);
     departmentBordersToggle.disabled = parisZoomToggle.disabled = cartogramActive;
     kernelToggle.disabled = !kernelAvailable;
@@ -563,12 +610,46 @@ async function start() {
   function mapIndex(event, view) {
     const rect = view.canvas.getBoundingClientRect();
     const transform = fitMap(rect.width, rect.height);
-    const x = Math.floor((event.clientX - rect.left - transform.left) / transform.scale * renderScale);
-    const y = Math.floor((event.clientY - rect.top - transform.top) / transform.scale * renderScale);
+    const mx = (event.clientX - rect.left - transform.left) / transform.scale;
+    const my = (event.clientY - rect.top - transform.top) / transform.scale;
+    const sites = activeCenters();
+    let nearest = null;
+    if (sites) {
+      let distance = Math.max(2.5, 3.5 / transform.scale) ** 2;
+      for (const points of [sites.main, sites.inset]) {
+        for (const point of points) {
+          const d = (point[0] - mx) ** 2 + (point[1] - my) ** 2;
+          if (d < distance) {
+            nearest = point;
+            distance = d;
+          }
+        }
+      }
+    }
+    const centerLabel = element("area-center");
+    centerLabel.hidden = !nearest;
+    if (nearest) {
+      const label = `RdC · ${nearest[2]}`;
+      if (centerLabel.textContent !== label) centerLabel.textContent = label;
+      if (centerAreas.has(nearest)) return centerAreas.get(nearest);
+    }
+    const x = Math.floor((nearest ? nearest[0] : mx) * renderScale);
+    const y = Math.floor((nearest ? nearest[1] : my) * renderScale);
     if (x < 0 || y < 0 || x >= picking.width || y >= picking.height) return null;
     const [r, g, b, a] = picker.getImageData(x, y, 1, 1).data;
-    if (a < 230) return null;
     const index = (r >> 4) + ((g >> 4) << 4) + ((b >> 4) << 8) - 1;
+    if (nearest) {
+      // Check the precise marker position when a picker pixel straddles a boundary.
+      const contains = ({ main, inset }) =>
+        picker.isPointInPath(main, nearest[0] * renderScale, nearest[1] * renderScale, "evenodd") ||
+        (inset && picker.isPointInPath(inset, nearest[0] * renderScale, nearest[1] * renderScale, "evenodd"));
+      const hit = paths[index] && contains(paths[index]) ? index : paths.findIndex(contains);
+      if (hit >= 0) {
+        centerAreas.set(nearest, hit);
+        return hit;
+      }
+    }
+    if (a < 230) return null;
     const path = paths[index];
     if (path && (picker.isPointInPath(path.main, x, y, "evenodd") ||
         (path.inset && picker.isPointInPath(path.inset, x, y, "evenodd")))) return index;
@@ -700,11 +781,11 @@ async function start() {
         (index === 0 ? hatching || weight < 1 : weight > 0)
         ? [{ bandwidth: item.bandwidth, label: "AB"[index] }] : []) : [];
       const second = hatching ? hatchedLayer : layers[1];
-      drawMap(mapViews[2].canvas, displayedOutlines, map, locator, shownKernels, layers[0], second, weight);
+      drawMap(mapViews[2].canvas, displayedOutlines, map, locator, shownKernels, activeCenters(), layers[0], second, weight);
     } else {
       for (let index = 0; index < 2; index += 1) {
         const { bandwidth } = selection[index];
-        drawMap(mapViews[index].canvas, displayedOutlines, map, locator, showKernel && bandwidth ? [{ bandwidth }] : [], layers[index]);
+        drawMap(mapViews[index].canvas, displayedOutlines, map, locator, showKernel && bandwidth ? [{ bandwidth }] : [], activeCenters(), layers[index]);
       }
     }
     renderScatter(index);
@@ -760,24 +841,28 @@ async function start() {
       exportStatus.hidden = false;
       exportStatus.textContent = text().mapExportPreparing(format.toUpperCase());
       try {
+        const includeCenters = !useCartogram && centersEnabled;
+        if (includeCenters && centersStatus === "rdcLoading") await centersReady;
+        if (includeCenters && !centers) throw new Error("RdC locations unavailable");
         const input = { areas: useCartogram ? cartogramExportAreas(cartogram.areas) : areas,
+          centers: includeCenters ? centers : null,
           franceOutline: useCartogram ? null : franceOutline, parisOutline: useCartogram ? null : parisOutline,
           parisLocator: exportLocator, departmentOutlines: exportOutlines, kernelBandwidth, map,
           missingKey: missingKey.value, cartogramYear: useCartogram ? cartogram.year : null,
           values: entry.values, scale: entry.scale, language: entry.language };
         let file;
         if (format === "png") {
-          const { createMapPng } = await import("./map-png.mjs?v=20261215-51");
+          const { createMapPng } = await import("./map-png.mjs?v=20261219-54");
           file = await createMapPng(input);
         } else {
-          const { createMapPdf } = await import("./map-pdf.mjs?v=20261215-51");
+          const { createMapPdf } = await import("./map-pdf.mjs?v=20261219-54");
           file = new Blob([await createMapPdf(input)], { type: "application/pdf" });
         }
         const url = URL.createObjectURL(file);
         const link = document.createElement("a");
         link.href = url;
         const designSuffix = useCartogram ? "-ircom-cartogram" : exportLocator ? "-paris-zoom" : "";
-        link.download = `${entry.exportName}${designSuffix}.${format}`;
+        link.download = `${entry.exportName}${designSuffix}${input.centers ? "-rdc" : ""}.${format}`;
         document.body.append(link);
         link.click();
         link.remove();
@@ -802,6 +887,10 @@ async function start() {
     updateSeries();
   });
   departmentBordersToggle.checked = query.get("borders") !== "off";
+  let centersReady;
+  centersToggle.addEventListener("change", () => {
+    centersReady = changeCenters(centersToggle.checked);
+  });
   departmentBordersToggle.addEventListener("change", () => {
     setMapPreference("borders", departmentBordersToggle.checked ? "" : "off");
     scheduleDraw();
@@ -877,6 +966,7 @@ async function start() {
   localizeOptions();
   await updateSeries(true);
   if (cartogramToggle.checked) await changeCartogram();
+  if (centersEnabled) centersReady = changeCenters(true);
   refreshLanguage = () => {
     localizeOptions();
     updateSeries();
@@ -1035,7 +1125,7 @@ function fitMap(width, height) {
   return { scale, left: (width - mapWidth * scale) / 2, top: (height - mapHeight * scale) / 2 };
 }
 
-function drawMap(canvas, outlines, map, locator, kernels, first, second, alpha) {
+function drawMap(canvas, outlines, map, locator, kernels, centers, first, second, alpha) {
   const { ctx, width, height } = prepareCanvas(canvas);
   const { scale, left, top } = fitMap(width, height);
   if (!scale) return;
@@ -1061,6 +1151,20 @@ function drawMap(canvas, outlines, map, locator, kernels, first, second, alpha) 
     strokeParisZoom(ctx, locator.inset, parisZoomStroke.inset, unitsPerPoint);
   }
   if (kernels.length) drawKernel(ctx, map, kernels, scale);
+  if (centers) {
+    ctx.fillStyle = "#102b42";
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = Math.max(0.65, 0.55 / scale);
+    for (const [points, radius] of [[centers.main, 1.85], [centers.inset, 1.55]]) {
+      const r = Math.max(radius, 0.95 / scale) + ctx.lineWidth / 2;
+      for (const [x, y] of points) {
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+  }
 }
 
 function drawKernel(ctx, map, kernels, scale) {
