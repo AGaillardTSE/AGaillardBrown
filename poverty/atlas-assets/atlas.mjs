@@ -1,6 +1,6 @@
 import { pairedObservations, logProblem, logPairs, fitLine, pdfScale } from "./statistiques.mjs";
 import { indicatorNames, categoryNames, unitNames, sourceNames } from "./english-data.mjs?v=20261214-3";
-import { interfaceText, departmentText } from "./interface.mjs?v=20261219-54";
+import { interfaceText, departmentText } from "./interface.mjs?v=20261220-55";
 import { annualLegend, createLazySeriesCatalog } from "./series.mjs?v=20261215-53";
 import { parisZoomStroke, strokeParisZoom } from "./map-zoom.mjs?v=20261215-40";
 import { kernelExtentKm, kernelOpacity } from "./map-kernel.mjs?v=20261215-47";
@@ -156,7 +156,7 @@ async function start() {
   let cartogramActive = false;
   let centers = null;
   const centerAreas = new WeakMap();
-  let centersEnabled = query.get("centers") === "on";
+  let centersEnabled = query.get("centers") === "2023";
   let centersStatus = "";
   let kernelEnabled = query.get("kernel") !== "off";
   const departmentOutlines = { main: new Path2D(), inset: new Path2D() };
@@ -338,9 +338,9 @@ async function start() {
       try {
         const sites = await readData("rdc-centers.json");
         for (const points of [sites.main, sites.inset]) {
-          if (!Array.isArray(points) || !points.length || !points.every(([x, y, label]) =>
+          if (!Array.isArray(points) || !points.length || !points.every(([x, y, count]) =>
             Number.isFinite(x) && x >= 0 && x <= mapWidth && Number.isFinite(y) && y >= 0 && y <= mapHeight &&
-            typeof label === "string" && label.length)) throw new Error("Invalid RdC locations");
+            Number.isInteger(count) && count > 0)) throw new Error("Invalid RdC locations");
         }
         centers = sites;
         centersStatus = "";
@@ -350,7 +350,7 @@ async function start() {
         centersStatus = "rdcError";
       }
     }
-    setMapPreference("centers", centersEnabled ? "on" : "");
+    setMapPreference("centers", centersEnabled ? "2023" : "");
     hideTooltip();
     updateCenterControls();
     scheduleDraw();
@@ -629,7 +629,7 @@ async function start() {
     const centerLabel = element("area-center");
     centerLabel.hidden = !nearest;
     if (nearest) {
-      const label = `RdC · ${nearest[2]}`;
+      const label = text().rdcCount(nearest[2]);
       if (centerLabel.textContent !== label) centerLabel.textContent = label;
       if (centerAreas.has(nearest)) return centerAreas.get(nearest);
     }
