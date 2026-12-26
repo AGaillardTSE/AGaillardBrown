@@ -430,6 +430,13 @@ select option{background:white;color:var(--ink)}
 @media(min-width:1021px){#sampleMenu{right:max(var(--inset),calc((100% - var(--site))/2 + var(--inset)))}}
 #header.fullSample #sampleButton{display:none}
 @media(max-width:355px){#header .labLogo{margin-right:5px}}
+</style><style>
+.paperCaption{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:13px;border-top:1px solid var(--edge)}
+.paperCaption h2{margin:5px 0 0;font:600 24px/1.15 Georgia,serif}
+.spotPick label:has(select[id$="-label"]){flex-basis:195px}
+.spotPick label:has(select[id$="-lines"]),.spotPick label:has(select[id$="-cut"]){flex-basis:161px}
+.spotPick label:has(select[id$="-year"]){flex-basis:113px}
+#screen .keyScope .paperRef{color:#942f57;text-decoration:underline}
 </style><style>body.loadingDashboard header,body.loadingDashboard nav.projects,body.loadingDashboard .foot{pointer-events:none;opacity:.65}body.loadingDashboard .layout{display:block}body.loadingDashboard aside{display:none}</style></head>
 <body class="loadingDashboard">
 <header id="header" class="mast">
@@ -468,5 +475,5 @@ select option{background:white;color:var(--ink)}
 <script defer src="wealthPanels.js?v=8f5361b1d210" onerror="loadFailed()"></script>
 <script defer src="studyMoves.js?v=b067e720c7d3" onerror="loadFailed()"></script>
 <script defer src="ownerWindows.js?v=c8e71f42489e" onerror="loadFailed()"></script>
-<script defer src="dashboard.js?v=04247539a406" onerror="loadFailed()"></script>
+<script defer src="dashboard.js?v=d5d43061c3c5" onerror="loadFailed()"></script>
 </body></html>
