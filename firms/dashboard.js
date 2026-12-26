@@ -151,8 +151,11 @@ function plotNames(){
 function plotDetails(){
  const visible=visiblePlotRows(),inputs=[],ids=visible.map(r=>r.id).join(', ');
  const add=s=>{s=String(s||'').trim().replace(/\s+/g,' ');if(s&&!inputs.includes(s))inputs.push(s)};
- for(const q of document.querySelectorAll?.('#header .global select,#header .seg [aria-pressed=true],#screen select,#screen .choices [aria-pressed=true],#screen .readcontrols [aria-pressed=true],#screen .readcontrols .on')||[]){
-  if(q.closest('[hidden]')||!q.getClientRects().length)continue;
+ for(const q of document.querySelectorAll?.('#sampleMenu select,#sampleMenu .seg [aria-pressed=true],#screen select,#screen .choices [aria-pressed=true],#screen .readcontrols [aria-pressed=true],#screen .readcontrols .on')||[]){
+  if(q.closest('#sampleMenu')){
+   const h=$('header').classList;
+   if(h.contains('localTop')||(h.contains('intlTop')&&q.tagName==='SELECT'))continue;
+  }else if(q.closest('[hidden]')||!q.getClientRects().length)continue;
   if(q.tagName==='SELECT'){
    const title=q.closest('label')?.firstChild?.textContent?.trim()||q.getAttribute('aria-label')||'';
    const code=q.closest('[data-plot-id]')?.getAttribute('data-plot-id');
@@ -1159,13 +1162,10 @@ function setRegion(){
  $('country').value=country;
  $('projTransfers').setAttribute('aria-pressed',!second);
  $('projMultiple').setAttribute('aria-pressed',second);
- $('paperName').textContent=second?'Scaling by Multiplying':'Business transfers';
- $('header').className='top '+(here==='international'?'intlTop':second&&serialIds.includes(here)?'intlTop historyTop':country==='no'&&(!second||mirrorTab())?'':'localTop');
- $('region').textContent=sharedId(here)?'International':countryName[country];
+ $('header').className='mast '+(here==='international'?'intlTop':second&&serialIds.includes(here)?'intlTop historyTop':country==='no'&&(!second||mirrorTab())?'':'localTop');
  $('refs').hidden=second||country!=='no'&&here!=='international';
- if(here==='transferFigures'){$('country').value=''};if($('countryPages')){$('countryPages').textContent=(isKeyPage()||here==='transferFigures')?'Open a country page':'Country'}
- if($('keyPlaceholder')){$('keyPlaceholder').hidden=!(isKeyPage()||here==='transferFigures');if(isKeyPage()||here==='transferFigures')$('country').value=''}
- if(isKeyPage()||here==='transferFigures'){$('header').className='top intlTop summaryTop';$('region').textContent='Key results'}
+ if($('keyPlaceholder')){const globalView=here==='international'||sharedId(here)||isKeyPage()||here==='transferFigures';$('keyPlaceholder').hidden=!globalView;if(globalView)$('country').value=''}
+ if(isKeyPage()||here==='transferFigures'){$('header').className='mast intlTop summaryTop';}
 }
 function jumpProject(){if(inOrbis()){orbGo(second,here.endsWith('OrbisWealth')?'Figure 14':here.endsWith('OrbisReturns')?'Returns':seriesView().orbis);return}
  go(second?'multipleIntl':'international')
@@ -1977,7 +1977,7 @@ const audit={"all":{"all":[22267,1069,0,0,20068],"filing":[18713,150,3554,919,18
 function nav(){
  let i=0;
  $('sidebar').innerHTML=sections.map(([cap,...items])=>'<div class="navcap">'+cap+'</div><div class="navlist">'+items.map(([id,name])=>'<a href="#'+id+'" '+(id===here?'class="on" aria-current="page"':'')+'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icon[isKeyPage(id)?0:['international','multipleIntl'].includes(id)?13:country==='no'&&!second&&!isOrbisPage(id)?(['partial','transferFigures'].includes(id)?2:norwaySections.flatMap(z=>z.slice(1)).filter(z=>z[0]!=='partial').findIndex(z=>z[0]===id)):[0,2,3,4,6,7,8,10,12,14][i++%10]]+'"/></svg>'+E(name)+'</a>').join('')+'</div>').join('')+'<div class="navfoot">'+(isOrbisPage(here)?'Orbis · European firms<br>See the sample for each figure':second?'Scaling by Multiplying<br>Sample and dates vary by figure':stockOnly(country)?countryName[country]+'<br>Register stock · December 2026':country==='sk'?'Slovakia · s.r.o.<br>Partner register':country==='no'?'Norway · 2005–2026<br>Annual ownership through 2025<br>Company status in 2026':country==='us'?'United States<br>SCF, PSID, SBO, ASE and BDS<br>Periods vary by source':country==='cz'?'Czechia · s.r.o.<br>National stock in 2026<br>One-court changes':country==='uk'?'United Kingdom · PSC<br>Full years 2018–25<br>2026 through 24 December':'France<br>INPI, SIRENE and BODACC<br>Periods vary by source')+'</div>';
- const a=$('sidebar').querySelector('.on');if(a){if(innerWidth<=1020)$('sidebar').scrollLeft=Math.max(0,a.offsetLeft-45);else if(a.offsetTop>$('sidebar').clientHeight-40)$('sidebar').scrollTop=a.offsetTop-300}
+ const a=$('sidebar').querySelector('.on');if(a){if(innerWidth>1020&&a.offsetTop>$('sidebar').clientHeight-40)$('sidebar').scrollTop=a.offsetTop-300}
 }
 function go(id){if(location.hash==='#'+id)show();else location.hash=id}
 function filter(h){mode=h;changeSample()}
@@ -1989,7 +1989,7 @@ function changeSample(){
  }
  [meta,matrices,order]=tables[suffix];
  $('all').setAttribute('aria-pressed',mode==='all');$('ex').setAttribute('aria-pressed',mode==='ex');
- render()
+ render();syncNavbar()
 }
 function show(){here=location.hash.slice(1);if(!Object.hasOwn(labels,here))here=home[country];setRegion();nav();window.scrollTo(0,0);changeSample();positionResult()}
 function selname(){if(inOrbis())return orbScope();if(second&&!mirrorTab())return sampleMessage();if(here==='international')return mode==='all'?'Norway with holdings':'Norway without holdings';if(country!=='no')return countryName[country];return (mode==='all'?'With holdings':'Without holdings')+($('cut').value?' · Fixed assets > NOK '+F($('cut').value):'')+($('emp').value?' · 1+ employees in Dec 2026':'')}
@@ -2104,8 +2104,8 @@ function render(){
  const t=tabs[here],e=$('emp').value;
  const local=country!=='no'&&here!=='international';
  const orb=inOrbis();
- if(orb){$('header').className='top localTop';$('refs').hidden=true}
- else if(here==='international'){$('header').className='top intlTop';$('refs').hidden=false}
+ if(orb){$('header').className='mast localTop';$('refs').hidden=true}
+ else if(here==='international'){$('header').className='mast intlTop';$('refs').hidden=false}
  const linked=t?.views.some(v=>v.charts.some(c=>c.split||c.byType));
  let h=keybox()+((!orb&&!seriesView()?.majority&&(second?mirrorTab()&&seriesView().charts.some(c=>c.split||c.byType):!local||linked))?typeBar():'')+warning();
  if(here==='multipleIntl')h+=internationalGuide();
@@ -4124,13 +4124,75 @@ function researchBody(offset){
 }
 function renderResearch(){
  $('screen').innerHTML='';
- $('region').textContent='Transfer figures';
  currentCharts=researchCharts();preparePlots();
  $('screen').innerHTML='<div class="keyWrap paperWrap"><div class="keyHead"><span class="keyEyebrow">Business transfers</span><a class="keySwap" href="#transferResults">Key results →</a></div>'+researchBody(0)+'</div>';
  $('scopeNote').textContent='Sources include the Norwegian shareholder register, the Czech Ministry of Justice, UK Companies House and the Slovak partner register. Changes of ownership and control can include gifts or reorganizations. Payment is unobserved.';
  plotFooter();renderCharts()
 }
 if(location.search&&new URLSearchParams(location.search).get('legal')==='1')views.outcomes=legalOutcomeName;
+
+function syncNavbar(){
+ const button=$('sampleButton');
+ if(!button)return;
+ const header=$('header'), full=!header.classList.contains('intlTop')&&!header.classList.contains('localTop');
+ header.querySelector('.comparisonButton').hidden=here==='multipleIntl';
+ const filters=[];
+ if(mode==='ex')filters.push('Without holdings');
+ if(full&&$('cut').value)filters.push('Fixed assets '+$('cut').selectedOptions[0].textContent);
+ if(full&&$('emp').value)filters.push('Employees '+$('emp').selectedOptions[0].textContent);
+ const count=$('sampleCount');
+ count.hidden=!filters.length;
+ count.textContent=filters.length||'';
+ button.title='Norway filters'+(filters.length?' · '+filters.join(' · '):'');
+ button.setAttribute('aria-label','Sample filters'+(filters.length?', '+filters.length+' active, '+filters.join(', '):''));
+ syncCountryName();
+}
+function syncCountryName(){
+ const picker=$('country'), value=picker.value, text=picker.selectedOptions[0]?.textContent||'Country';
+ $('countryShort').textContent=window.innerWidth<=355?value.toUpperCase():({uk:'UK',us:'US','':'Country'}[value]||text);
+ picker.title=value?text:'Open a country page';
+}
+function clearSample(){
+ if(!$('header').classList.contains('intlTop')){$('cut').value='';$('emp').value=''}
+ filter('all')
+}
+function closeNav(restore=false){
+ const filters=$('sampleMenu'),topics=$('sidebar');
+ if(!filters)return;
+ const button=!filters.hidden?$('sampleButton'):topics.classList.contains('topicsOpen')?$('openTopics'):null;
+ if(!button)return;
+ filters.hidden=true;
+ topics.classList.remove('topicsOpen');
+ button.setAttribute('aria-expanded','false');
+ if(restore)button.focus({preventScroll:true})
+}
+function toggleNav(which){
+ const filters=which==='filters',button=$(filters?'sampleButton':'openTopics');
+ const opening=button.getAttribute('aria-expanded')!=='true';
+ closeNav();
+ if(!opening)return;
+ button.setAttribute('aria-expanded','true');
+ if(filters){$('sampleMenu').hidden=false;return}
+ const panel=$('sidebar');
+ panel.classList.add('topicsOpen');
+ const item=panel.querySelector('.on')||panel.querySelector('a');
+ if(item){panel.scrollTop=Math.max(0,item.offsetTop-panel.clientHeight*.32);item.focus({preventScroll:true})}
+}
+if($('sampleButton')){
+ const dismiss=e=>{
+  if(!$('sampleMenu').hidden&&!e.target.closest('#sampleMenu,#sampleButton'))closeNav();
+  if($('sidebar').classList.contains('topicsOpen')&&!e.target.closest('#sidebar,#openTopics'))closeNav();
+ };
+ document.addEventListener('pointerdown',dismiss);
+ document.addEventListener('focusin',dismiss);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeNav(true)});
+ $('sidebar').addEventListener('click',e=>{if(e.target.closest('a'))closeNav(true)});
+ window.addEventListener('hashchange',()=>closeNav());
+ window.addEventListener('resize',()=>{
+  syncCountryName();
+  if(window.innerWidth>1020&&$('sidebar').classList.contains('topicsOpen'))closeNav()
+ });
+}
 
 document.body.classList.remove('loadingDashboard');
 show();
