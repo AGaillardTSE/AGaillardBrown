@@ -316,7 +316,74 @@ tbody tr:hover td,tbody tr:hover th{background:#e7f5f8}
 .keyCard .keyTitle{margin-top:1px}
 @media(max-width:540px){.top.intlTop.summaryTop .geo select{font-size:11.5px}.keyCard .keyInfo{max-width:calc(100% - 67px)}}
 
-</style><style>body.loadingDashboard header,body.loadingDashboard nav.projects,body.loadingDashboard .foot{pointer-events:none;opacity:.65}body.loadingDashboard .layout{display:block}body.loadingDashboard aside{display:none}</style></head>
+</style><style>
+/* Compact atlas frame */
+:root{--radius:12px;--switch:52px}
+body select,body .top select,body main select{
+ appearance:none!important;-webkit-appearance:none!important;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.25 1.5 6 6.25 10.75 1.5' fill='none' stroke='%23455570' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+ background-position:right 9px center!important;background-size:11px 7px!important;background-repeat:no-repeat!important;
+ padding-right:27px!important;max-width:100%;text-align:left;cursor:pointer}
+body select[multiple],body select[size]:not([size="1"]){background-image:none!important;padding-right:5px!important}
+select option{background:white;color:var(--ink)}
+.projects button{padding:7px 14px}.projects>div{padding:2px}
+main{padding:14px clamp(12px,1.4vw,26px) 25px}
+aside{padding:8px 0 10px 11px}.navcap,.navcap:first-child{padding:8px 9px 4px;margin:3px 0 0}
+.navlist a{padding:6px 9px;line-height:1.25;border-radius:7px;font-size:13px}
+.navfoot{margin-top:8px;padding-top:9px}
+h1,.keyWrap h1{font-size:clamp(1.6rem,2.1vw,2.17rem);line-height:1.12;margin:0 0 6px}
+h2{font-size:1.38rem}h3,.keyTitle h3,.card .cardtop h3,.paper h3{font-size:1.15rem}
+.grid,.plates,.tiles{gap:12px}
+.card,.paper,.panel,.keyWrap .card{padding:14px;gap:6px}
+.keyHead{margin:0 0 5px}.keyGuide,.intro p{margin:4px 0 10px;line-height:1.42}
+.intro,.projectref,.expbar,.filters,.meta,.buyer,.pillrow,.threshold,.caveat,.selection,.orbBox,.studyNav{margin-bottom:11px}
+.keyWrap .keyCard .finding,.paper .finding,.card .finding{font-size:13.25px;line-height:1.43;margin:1px 0 3px}
+.keyBottom{padding-top:7px;gap:5px}.keyBottom p,.card>p:not(.finding){font-size:12.3px;line-height:1.42}
+.keyJumps{padding:5px;gap:3px}.keyJumps button,.keyJumps button:first-child{padding:4px 9px;min-width:100px;font-size:12.3px}
+.keyJumps .newJump{background:#e0f4f7;color:#095666}
+.keyScope{margin:8px 0 11px;font-size:12.4px}
+.keyStrip,.plotBar{margin:0;gap:4px 7px;flex-wrap:wrap}.keyStrip .keyInfo{font-size:11.5px;flex:1 1 137px}
+.keyStrip .ctools,.ctools{gap:8px}.ctools button{font-size:11.5px;padding:3px 0}.ctools button.plotClose{width:24px;height:24px;padding:0}
+.chartPick select,.growthChoice select{min-height:31px;padding:4px 7px}
+.card .legend{row-gap:3px;margin:1px 0}.keyWrap .keyCard .legend{margin:0}
+.typePanel{padding:10px 12px}.typeRow,.typeHint,.relOptions,.paperOptions,.paperTitle,.paperNav,.blockTools{display:flex;align-items:center;gap:7px 12px;flex-wrap:wrap;min-width:0}
+.typeRow,.paperOptions,.blockTools{align-items:end}
+.typeRow label,.typeRow .relControl,.paperOptions label,.blockTools label{display:grid;gap:3px;max-width:100%;min-width:0;line-height:1.26;font-size:11.9px;font-weight:650;color:var(--muted)}
+.typeRow select,.paperOptions select,.blockTools select{min-width:0;border:1px solid #cbd3e3;background:white;color:var(--ink-soft);padding:5px 9px;font-size:12.7px;height:33px;font-weight:550;border-radius:7px;}
+.typeRow label select{height:35px}.typeRow select:hover,.paperOptions select:hover,.blockTools select:hover,.relOptions button:hover{border-color:var(--pink);color:var(--pink-dark)}
+.relOptions{border:1px solid var(--line);background:var(--paper);border-radius:9px;padding:2px;gap:3px}
+.relOptions button,.relOptions select{background-color:transparent;border:0;height:29px;line-height:1.1;border-radius:6px;padding:5px 10px;color:var(--ink-soft);font-size:12.4px;font-weight:610;white-space:nowrap}
+.relOptions button[aria-pressed=true]{background:var(--ink-soft);color:white}
+.relOptions select{width:120px}.relOptions select.picked{background-color:#d6eef4;color:#095666;width:auto}
+.typeHint{margin-top:6px;align-items:baseline;font-size:12.2px;line-height:1.4;color:#56617e}
+.typeHint summary,.researchCoverage summary,.blockMethod summary{cursor:pointer;color:var(--pink-dark);font-weight:630}
+.typeHint p,.blockMethod p{margin:5px 0;max-width:90ch;line-height:1.44}
+.blockTools,.blockMethod{font-size:13px;margin:7px 0 12px}.blockMethod{padding:7px 11px}
+.researchStart,.researchHead{scroll-margin-top:calc(var(--bar) + var(--switch) + 10px);margin:21px 0 10px;color:var(--ink-soft)}
+.paperWrap .researchStart{margin-top:5px}.paperWrap .researchStart h2{font-size:clamp(1.65rem,2.15vw,2.17rem)}
+.researchStart h2,.researchHead h2{margin:0;color:var(--ink);line-height:1.25}
+.researchStart p,.researchHead p{margin:4px 0 7px;font-size:13.2px;line-height:1.42}
+.researchStart .researchHint,.researchHint{display:block;color:#52617a;font-size:12.1px;line-height:1.4;margin:6px 0}
+.researchCoverage{font-size:12.8px;line-height:1.45;margin:7px 0 9px}.researchCoverage table{width:100%;min-width:530px;white-space:normal;background:white}
+.researchCoverage td,.researchCoverage th{text-align:left;white-space:normal;max-width:440px;padding:6px 9px;font-size:12px}
+.researchCoverage td:first-child{min-width:110px}.researchCoverage th{position:static}.researchCoverage .scroll{max-height:360px;margin-top:7px}
+.paperTitle{justify-content:space-between}.paperTitle .ctools{margin-left:0;gap:10px}
+.paperOptions{gap:6px 9px}.paperOptions a{align-self:center;margin-top:12px}
+.paperOptions:empty{display:none}.paperNav{padding:5px;border-radius:9px;gap:2px 4px;background:#e4ebf5}
+.paperNav button{font-weight:610;color:var(--ink-soft);font-size:12.5px;padding:5px 8px}
+.paperNav button:hover{background:#fff;color:var(--pink-dark)}
+.paperTitle .ctools button:first-child{color:#096373}
+.researchHead{padding-top:11px;border-top:1px solid #cbd5e6;margin-top:17px}
+.researchStart+.researchHead{padding-top:0;border:0;margin-top:13px}
+@media(min-width:941px){:root{--bar:59px}header.top,header.top.intlTop,header.top.localTop{height:var(--bar);padding-block:3px;gap:11px}.top .geo select{font-size:13.5px}.top .global{gap:10px}.global .seg button{padding:6px 10px}}
+@media(min-width:1021px){.layout{grid-template-columns:202px minmax(0,1fr)}}
+@media(max-width:1050px) and (min-width:941px){.top .geo select{width:146px;min-width:0}.top .global{gap:6px}.top .global select{font-size:11.5px}.top .countrycompare button{font-size:11px;padding-inline:5px}}
+@media(max-width:1020px){aside{padding:5px 10px}.researchHead,.researchStart{scroll-margin-top:calc(var(--bar) + var(--switch) + 58px)}}
+@media(max-width:720px){:root{--switch:47px}nav.projects{padding-inline:7px}.projects button{font-size:clamp(10.6px,3vw,12px);padding:7px 5px}.projects strong{display:none}.projects>div{width:100%;max-width:483px}.projects button{flex:auto}main{padding:11px 9px 21px}.grid,.plates{gap:10px}.card,.keyWrap .card,.paper,.panel,.buyer{padding:11px}.typeRow{gap:6px}.typeHint{gap:3px}.relOptions button,.relOptions select{padding-inline:6px;font-size:11.5px}.relOptions select{width:103px}.relOptions{gap:1px}.typeRow .relControl{width:100%}.relOptions>*{flex:1 1 auto}.keyStrip .keyInfo{flex-basis:calc(100% - 68px)}.keyStrip .ctools{margin-left:0}.typeRow label,.paperOptions label{flex:1 1 auto}.paperNav button{padding:5px 6px}.top .global select{font-size:11.6px}.paperTitle{gap:2px}.keyJumps button,.keyJumps button:first-child{padding:4px 6px;font-size:11.7px}.top .geo select{max-width:100%}.researchHead h2{font-size:1.28rem}}
+@media(max-width:540px){.relOptions select.picked{min-width:100%}.top .geo select{width:100%}.top.intlTop.summaryTop .geo select{min-width:0}.top .geo span{min-width:0;width:100%}.keyStrip .ctools{gap:10px}}
+@media print{.paperOptions,.paperNav,.ctools,.researchCoverage,.typePanel{display:none!important}}
+</style>
+<style>body.loadingDashboard header,body.loadingDashboard nav.projects,body.loadingDashboard .foot{pointer-events:none;opacity:.65}body.loadingDashboard .layout{display:block}body.loadingDashboard aside{display:none}</style></head>
 <body class="loadingDashboard">
 <nav class="projects" aria-label="Research projects"><strong><b>Atlas</b> Business ownership</strong><div><button id="projTransfers" onclick="switchProject(false)">Business transfers</button><button id="projMultiple" onclick="switchProject(true)">Multiple &amp; serial ownership</button></div><span id="paperName"></span></nav>
 <header id="header" class="top"><label class="brand geo"><span><small id="countryPages">Country</small><select aria-label="Country" id="country" onchange="switchCountry(this.value)"><option id="keyPlaceholder" value="" disabled hidden>Country pages</option><option value="no">Norway</option><option value="fr">France</option><option value="us">United States</option><option value="cz">Czechia</option><option value="uk">United Kingdom</option><option value="ee">Estonia</option><option value="lv">Latvia</option><option value="sk">Slovakia</option><option value="at">Austria</option><option value="be">Belgium</option><option value="dk">Denmark</option><option value="fi">Finland</option><option value="de">Germany</option><option value="it">Italy</option><option value="es">Spain</option></select></span></label><div class="localname"><b id="region">Norway</b> · Business ownership</div><div class="countrycompare"><button onclick="jumpProject()">International comparison ↗</button></div>
@@ -325,11 +392,11 @@ tbody tr:hover td,tbody tr:hover th{background:#e7f5f8}
 <p>Inneholder data under <a href="https://data.norge.no/nlod/no/2.0">Norsk lisens for offentlige data (NLOD) 2.0</a> tilgjengeliggjort av Brønnøysundregistrene.</p></div></footer><section id="plotSelection" tabindex="-1" aria-labelledby="plotListTitle" hidden></section></main></div>
 <dialog id="zoom" aria-labelledby="zoomTitle" aria-describedby="zoomFinding"><div><h3 id="zoomTitle"></h3><button class="action" onclick="document.getElementById('zoom').close()">Close ×</button></div><p class="finding" id="zoomFinding"></p><img id="zoomImg" alt=""></dialog>
 <script>function loadFailed(){const p=document.getElementById('starting');if(p)p.innerHTML='The figures could not load. <a href="./">Retry</a>'}</script>
-<script defer src="venture.js?v=3f0b8ac2ed83" onerror="loadFailed()"></script>
+<script defer src="venture.js?v=f1c0e9d220e5" onerror="loadFailed()"></script>
 <script defer src="overseas.js?v=0dadfd6d8645" onerror="loadFailed()"></script>
 <script defer src="orbisPack.js?v=fdbaa5806910" onerror="loadFailed()"></script>
 <script defer src="wealthPanels.js?v=8f5361b1d210" onerror="loadFailed()"></script>
 <script defer src="studyMoves.js?v=b067e720c7d3" onerror="loadFailed()"></script>
 <script defer src="ownerWindows.js?v=c8e71f42489e" onerror="loadFailed()"></script>
-<script defer src="dashboard.js?v=bfa13054503d" onerror="loadFailed()"></script>
+<script defer src="dashboard.js?v=c7e8286291b1" onerror="loadFailed()"></script>
 </body></html>
