@@ -2765,7 +2765,7 @@ function drawStack(i, c, off, on, el, leg) {
 
  const help = ' Use the arrow keys to read each bar, or open Data.';
  el.innerHTML = '<svg tabindex="0" role="img" aria-describedby="finding'+i+'" aria-label="'+
-  E(chartTitle(c)+'.'+help)+'" viewBox="0 0 '+w+' '+height+'" font-family="Avenir Next, Segoe UI, Arial, sans-serif">'+
+  E(chartTitle(c)+'.'+help)+'" viewBox="0 0 '+w+' '+height+'" font-family="Arial, sans-serif">'+
   body+'<g class="cursor"></g></svg>'+
   '<div class="stack-live" role="status" aria-live="polite" aria-atomic="true" '+
   'style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div>'+
@@ -2960,7 +2960,7 @@ function draw(i,paperTarget=null){
   }
   if(!bar)s+='<path d="'+linepath+'" stroke="'+hue(c,j)+'" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="2.45" '+(j===3?'stroke-dasharray="5 3"':'')+'/>'+dots;
  }
- el.innerHTML='<svg tabindex="0" role="img" aria-describedby="finding'+i+'" aria-label="'+E(chartTitle(c))+'. Use arrow keys to read values or open Data." viewBox="0 0 '+w+' '+height+'" font-family="Avenir Next, Segoe UI, Arial, sans-serif">'+s+'<g class="cursor"></g></svg><div class="tip"></div>';
+ el.innerHTML='<svg tabindex="0" role="img" aria-describedby="finding'+i+'" aria-label="'+E(chartTitle(c))+'. Use arrow keys to read values or open Data." viewBox="0 0 '+w+' '+height+'" font-family="Arial, sans-serif">'+s+'<g class="cursor"></g></svg><div class="tip"></div>';
  if(c.focusYear||c.timeAxis){
   let svg=el.firstElementChild, marks=on.filter(j=>c.focusNames.includes(c.series[j])&&Number.isFinite(r[c.focusYear][j+1])).map(j=>'<circle cx="'+X(c.focusYear)+'" cy="'+Y(r[c.focusYear][j+1])+'" r="4.4" fill="'+hue(c,j)+'" stroke="white" stroke-width="1.5"/>').join('');
   if(svg.insertAdjacentHTML)svg.insertAdjacentHTML('beforeend',marks)
@@ -3557,11 +3557,11 @@ function changeFigures(h=1){
  const sample='The register covers continuing firms with complete direct holdings at both dates, including holding companies. Each firm counts once per window. '+(annual?'All 20 years receive equal weight.':'The 19 overlapping windows receive equal weight. Each rate covers both years.')+' Payment is unobserved.';
  const majority='A switch replaces one direct owner above 50% with another. Reallocation is half the sum of absolute changes in all ownership shares.';
  const parties='The base rule counts a majority switch or a shift of at least half the equity. Additional cases require unchanged share counts and a matched loss and gain when a holder enters or leaves, or the largest holder changes. The firm itself and pairs traced to the same person are excluded.';
- const blue='#174979',amber='#B44F16';
+ const blue='#1296ab',amber='#e52663';
  function make(group,title,series,x,extra,rows,reading,note,bar=false){
   return {title,scope,timeUnit:(bar?'Mean share':'Share')+' of matched firms (%)',x,series,unit:'%',kind:bar?'bar':'line',
    extra,all:rows,ex:rows.map(row=>row.slice()),note:note+' '+sample,takeaway:{all:reading,ex:reading},
-   group,changePanel:true,horizon:h,decimals:2,hues:group==='majority'?[blue,amber]:['#1A517B','#B24A15'],selectedNote:' '};
+   group,changePanel:true,horizon:h,decimals:2,hues:group==='majority'?[blue,amber]:['#1296ab','#e52663'],selectedNote:' '};
  }
  function trend(group,title,series,i,j,reading,note){
   const data=records.map(r=>[r[0],rate(r,i),rate(r,j),r[0]-h,r[1],r[i],r[j]-r[i],r[j]]);
@@ -3598,7 +3598,7 @@ function drawChangePanel(i,c,off,on,el,leg){
  const tick=annual?1:2,step=(R-L)/(bar?n:n-1);
  const X=k=>L+(k+(bar?0.5:0))*step,Y=v=>B-(B-T)*v/top;
  const point=(x,y)=>x.toFixed(3)+' '+y.toFixed(3);
- const ink='#162f44',muted='#496073',grid='#dee5e9',shade=first?'#f7eee6':'#faebdf';
+ const ink='#162f44',muted='#496073',grid='#dee5e9',shade=first?'#fceaf1':'#fceaf1';
  const text=(x,y,s,anchor='middle',size=11,bold=false,fill=ink)=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="'+size+'" fill="'+fill+'"'+(bold?' font-weight="bold"':'')+'>'+E(s)+'</text>';
  const line=(x,y,x2,y2,stroke,extra='')=>'<path d="M'+point(x,y)+'L'+point(x2,y2)+'" stroke="'+stroke+'" stroke-width="1" fill="none" '+extra+'/>';
  const rect=(x,y,width,height,fill)=>'<rect x="'+x+'" y="'+y+'" width="'+width+'" height="'+height+'" fill="'+fill+'"/>';
@@ -3637,7 +3637,7 @@ function drawChangePanel(i,c,off,on,el,leg){
   })
  }
  body+=text((L+R)/2,H-4,c.x,'middle',11.5,false,muted);
- el.innerHTML='<svg tabindex="0" role="img" aria-describedby="finding'+i+'" aria-label="'+E(chartTitle(c))+'. Use arrow keys to read values or open Data." viewBox="0 0 '+w+' '+H+'" font-family="Avenir Next, Segoe UI, Arial, sans-serif">'+body+'<g class="cursor"></g></svg>'+
+ el.innerHTML='<svg tabindex="0" role="img" aria-describedby="finding'+i+'" aria-label="'+E(chartTitle(c))+'. Use arrow keys to read values or open Data." viewBox="0 0 '+w+' '+H+'" font-family="Arial, sans-serif">'+body+'<g class="cursor"></g></svg>'+
  '<div role="status" class="change-live" aria-live="polite" aria-atomic="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></div><div class="tip" aria-hidden="true"></div>';
  const svg=el.firstElementChild,cursor=svg.querySelector('.cursor'),tip=el.lastElementChild,live=el.querySelector('.change-live');
  let index=bar?0:n-1;
