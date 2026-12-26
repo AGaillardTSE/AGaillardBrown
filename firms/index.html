@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Explore business transfers, owner age, family succession, multiple ownership and business wealth across fifteen countries."><title>Business transfers &amp; Scaling by Multiplying · Fifteen countries</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Explore business transfers, owner age, family succession, multiple ownership and business wealth across fifteen countries."><title>Firms · Business transfers &amp; Scaling by Multiplying</title>
 <style>
 :root{--nav:#102f42;--ink:#163548;--muted:#526b77;--teal:#006e66;--sea:#e4f3ef;--rust:#ad4b25;--edge:#d6e1e4;--bg:#f5f7f8;--serif:Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif}
 *{box-sizing:border-box}
@@ -206,10 +206,120 @@ aside,.top.localTop+.layout aside,.top.intlTop+.layout aside{top:calc(var(--bar)
 @media(max-width:650px){#plotSelection{padding:13px}.plotListTop h2{font-size:18px}.ctools button.plotClose{width:32px;height:32px}.plotIDs{font-size:13px;word-spacing:1px}.plotCode{font-size:11.5px}}
 @media print{.ctools button.plotClose,#plotSelection{display:none!important}.plotCode{color:var(--ink);padding:0}}
 </style>
-<style>.growthChoice{display:flex;align-items:center;gap:5px 8px;flex-wrap:wrap;margin:2px 0}.growthChoice select{max-width:100%;padding:5px;color:#075a56;background:#f6faf9;border-color:#b7d3ce}.growthChoice select:focus{outline-color:var(--teal)}</style><style>body.loadingDashboard header,body.loadingDashboard nav.projects,body.loadingDashboard .foot{pointer-events:none;opacity:.65}body.loadingDashboard .layout{display:block}body.loadingDashboard aside{display:none}</style></head>
+<style>.growthChoice{display:flex;align-items:center;gap:5px 8px;flex-wrap:wrap;margin:2px 0}.growthChoice select{max-width:100%;padding:5px;color:#075a56;background:#f6faf9;border-color:#b7d3ce}.growthChoice select:focus{outline-color:var(--teal)}</style><meta name="theme-color" content="#0b1020"><style>
+/* The site uses the same masthead, type, palette and panel treatment as the poverty Atlas. */
+:root{
+ --ink:#0b1020;--ink-soft:#27304a;--paper:#f4f6fb;--white:#fff;--line:#d8deea;
+ --muted:#606b86;--pink:#ef2d68;--pink-dark:#b80849;--cyan:#17a8b8;--yellow:#ffd45f;
+ --radius:18px;--edge:var(--line);--bg:var(--paper);--nav:var(--ink);--sea:#fce7ef;--teal:var(--pink-dark);--rust:#ae3f19;
+ --serif:Georgia,serif;--switch:64px;--sans:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif
+}
+body{font-family:var(--sans);font-synthesis:none;color:var(--ink);background:var(--paper);min-width:300px}
+h1,h2,h3{letter-spacing:-.015em;text-wrap:pretty}
+h1{font-weight:500;font-size:clamp(1.8rem,2.45vw,2.45rem)}
+h2{font-weight:500;font-size:1.53rem}
+h3,.keyTitle h3,.card .cardtop h3,.paper h3{font:500 1.24rem/1.25 var(--serif);letter-spacing:-.012em}
+button,input,select,summary,.action{border-radius:8px}
+:where(select,input){accent-color:var(--pink-dark)}
+body :focus-visible,.keyWrap .card:focus-visible,.growthChoice select:focus{outline:3px solid var(--pink);outline-offset:2px}
+a:hover,.keyMore:hover,.keySwap:hover,.ctools button:hover{color:var(--pink-dark);text-decoration:underline}
+nav.projects{background:var(--ink);border:0;color:white;gap:clamp(12px,2vw,30px);padding-inline:max(16px,calc((100% - 1720px)/2 + 22px))}
+.projects strong{font:500 clamp(1.1rem,1.75vw,1.6rem)/1.22 var(--serif);letter-spacing:-.015em;color:white;text-transform:none;white-space:nowrap}
+.projects strong b{font-weight:bold;color:var(--pink);margin-right:4px}
+.projects span{font:italic 1rem/1.2 var(--serif);color:#d8deea}
+.projects>div{height:auto;align-items:stretch;gap:3px;padding:3px;border:1px solid #ffffff32;background:#ffffff12;border-radius:999px}
+.projects button{padding:10px 16px;border-radius:999px;line-height:1.25;font-size:13px;font-weight:680;color:#e7ebf4}
+.projects button:hover{background:#ffffff1f;color:white}.projects button[aria-pressed=true]{color:white;background:#df1d59}
+.projects button[aria-pressed=true]:after{display:none}.projects :focus-visible{outline-color:var(--yellow)}
+header.top{background:white;border-bottom:1px solid var(--line);color:var(--ink);box-shadow:0 2px 5px #0b102007}
+.top .brand,.top .global label,.top .localname,.top .seg button,.top .global>span,.top .seg:before,.top.intlTop .seg:before{color:var(--ink-soft)}
+.top .brand small,.top .seg:before{color:var(--muted);letter-spacing:.06em}
+.top .geo select,.top .global select,.countrycompare button,.card select,.panel select,.growthChoice select,.metric select,.buyer select,.threshold select,select,input:not([type=range]){background-color:white;color:var(--ink);border-color:var(--line);border-radius:8px}
+.top .geo select,.top .global select,.countrycompare button{background:var(--paper)}
+.top .seg,.choices,.readcontrols .seg{border:1px solid var(--line);background:var(--paper);border-radius:10px}
+.seg button,.choices button,.readcontrols button{color:var(--ink-soft);border-radius:7px;font-weight:620}
+.seg button:hover,.choices button:hover,.pillrow button:hover,.studyNav button:hover,.readcontrols button:hover{background:#fce6ef;color:var(--pink-dark)}
+.top .seg button[aria-pressed=true],.choices button[aria-pressed=true],.choices button.on,.readcontrols button.on,.readcontrols button[aria-pressed=true],.pillrow button.on,.orbGroups button.on{background:var(--ink-soft);color:#fff;border-color:var(--ink-soft)}
+.layout{max-width:1720px}
+aside{background:var(--paper);border-right:0;padding:15px 0 15px 14px;scrollbar-width:thin;scrollbar-color:#c2ccdf transparent}
+.navcap,.studyNav>span,.keyGuide,.keyInfo,.keyScope,.keyBottom p,.selection,.subnote,.paper p,.foot,.card .note,.legend button,.card p,.tile,.panel p{color:var(--muted)}
+.navcap{font-size:10.6px;font-weight:750;letter-spacing:.1em}
+.navlist a{color:var(--ink-soft);border-radius:9px;font-weight:540;gap:8px;padding:9px 11px}
+.navlist a:hover{background:#fff;color:var(--pink-dark)}
+.navlist a.on{color:var(--pink-dark);background:#fbe4ee;font-weight:700}
+.navlist a svg{color:inherit}
+main{padding-inline:clamp(14px,2.1vw,40px)}
+.intro p,.keyGuide,.keyWrap .keyCard .finding,.card .finding,.paper .finding,#zoom .finding,.tile p,.card .legend button,.map td,.keyJumps button,.panel td{color:var(--ink-soft)}
+.card,.panel,.tile,.paper,.buyer,.orbBox,.map,#plotSelection,.keyJumps,.filters,.expbar{border:1px solid var(--line);border-radius:var(--radius);background:white;box-shadow:0 2px 5px rgb(11 16 32 / 4%)}
+.card,.paper,.panel,.keyWrap .card{min-width:0}
+.card .finding,.paper .finding,#zoom .finding,.keyWrap .keyCard .finding{font-size:13.5px;line-height:1.5}
+.grid,.plates{gap:18px}.card .legend{row-gap:6px}
+.keyHead{margin-bottom:9px}.keyEyebrow,.krow,.eyebrow,.keyJumps span,.keySwap,.keyMore,.ctools button,.action,.plain,.textlink,.plotUndo summary{color:var(--pink-dark);font-weight:680}
+.keyJumps{padding:10px 8px;gap:2px;border-radius:14px}
+.keyJumps button,.keyJumps button:first-child{padding:5px 12px;border-left:0;border-radius:8px;line-height:1.36}
+.keyJumps button:hover{background:#fce6ef;color:var(--pink-dark)}
+.keyScope{line-height:1.45;align-items:center;justify-content:flex-start;gap:5px 12px;margin:12px 0 16px}
+.keyScope span{flex:1 1 300px}
+.plotCode,.keyScope b,.flagtag,.endpoints,.intlMenu .studyNav:first-child,.localScope,.threshold,.projectref,.fact{color:#095666;background:#e0f4f7;border-color:#b6e3eb;border-radius:8px}
+.plotCode{font-size:11.8px;font-weight:740;padding:4px 7px;letter-spacing:.025em;border-radius:6px;line-height:1.25}
+.keyInfo{font-size:12px;line-height:1.3;color:#56617e}
+.threshold,.projectref,.fact{border-left:3px solid var(--cyan)}
+.fact{color:var(--ink-soft);font-size:14px}
+.selection,.caveat{background:#fff7dc;color:#5e4508;border-color:#f6dea0}
+.pillrow button,.orbGroups button{border-radius:8px;color:var(--ink-soft)}
+.ctools{gap:9px;align-items:center}
+.ctools button{font-size:11.7px;letter-spacing:.01em}
+.ctools button.plotClose{color:var(--muted);border-color:var(--line);background:var(--paper);border-radius:8px}
+.ctools button.plotClose:hover{background:#fce6ef;color:var(--pink-dark);border-color:var(--pink);text-decoration:none}
+.cardtop{flex-wrap:wrap;gap:6px 10px}.cardtop h3{flex:1 1 190px}.cardtop .ctools{margin-left:auto}
+.keyBottom,.foot,.paper figcaption,.pillrow,.scroll,.plotUndo{border-color:var(--line)}
+.keyBottom p{color:#59647e;line-height:1.49}
+.keyLinks:empty{display:none}
+.chartPick{display:flex;gap:7px 10px;align-items:end;flex-wrap:wrap;margin:0 0 2px}
+.chartPick label,.growthChoice{font-size:11.8px;font-weight:630;line-height:1.3;color:var(--muted);min-width:0;max-width:100%}
+.chartPick label{display:grid;gap:3px;flex:0 1 auto}
+.chartPick select,.growthChoice select{min-width:0;max-width:100%;line-height:1.2;min-height:34px;padding:6px 8px;font-size:12.5px;font-weight:550;border-radius:8px;color:var(--ink);background-color:white}
+.chartPick select:hover,.growthChoice select:hover,select:hover,.action:hover{border-color:var(--pink);color:var(--pink-dark)}
+.chartPick select:focus-visible{border-color:transparent}
+.action.primary{color:white;background:var(--pink-dark);border-color:var(--pink-dark)}
+.tip,#zoom>div{border-color:var(--line)}.tip{background:var(--ink);border-radius:10px}
+.plot svg text{font-family:"Avenir Next","Segoe UI",Arial,sans-serif}
+table,td,th,tbody td:first-child,thead tr th{border-color:var(--line);color:var(--ink-soft)}
+thead th,.scroll thead th,.matrix thead th{background:var(--paper);color:var(--ink-soft)}
+tbody tr:hover td,tbody tr:hover th{background:#e7f5f8}
+#manualCopy,.plotIDs{background:var(--paper);color:var(--ink-soft)}
+#zoom{border-radius:var(--radius)}
+@media(min-width:1021px){header.top{padding-inline:max(18px,calc((100% - 1720px)/2 + 22px))}}
+@media(max-width:1120px){.projects span{display:none}.projects button{padding:9px 12px}.projects strong{font-size:1.22rem}.card{padding:15px}.top .global select{padding-inline:5px}}
+@media(max-width:1020px){
+ aside{background:white;border-bottom:1px solid var(--line);padding:6px 12px}
+ .navlist a{padding:7px 10px}.projects{justify-content:space-between}
+ .keyWrap .card{scroll-margin-top:calc(var(--bar) + var(--switch) + 63px)}
+}
+@media(max-width:800px){.projects{gap:5px}.projects strong{font-size:1.07rem}.projects button{font-size:12px;padding:8px 10px}.keyJumps button,.keyJumps button:first-child{padding:6px 9px}.keyJumps{flex-wrap:wrap}}
+@media(max-width:685px){
+ :root{--switch:54px}.projects strong{display:none}nav.projects{padding-inline:9px;justify-content:center}
+ .projects>div{width:100%;max-width:480px;gap:2px}.projects button{flex:auto;padding:8px 5px;line-height:1.2;font-size:clamp(10.8px,3vw,12px)}
+ main{padding:16px 11px 25px}.card,.paper,.buyer,.keyWrap .card{padding:13px}.grid{gap:14px}
+ .keyJumps{padding:6px}.keyJumps button,.keyJumps button:first-child{font-size:12px;padding:5px 6px}
+ .keyStrip .ctools{gap:9px}.chartPick{gap:7px}.chartPick select{padding:5px;font-size:12px}
+ .keyTitle h3,.card .cardtop h3{font-size:1.18rem}
+ .top .global .seg button,.global .seg button[aria-pressed=true]{font-size:10.5px}
+ .top.intlTop .seg,.top.localTop .countrycompare{flex-shrink:1}
+ .top.intlTop .seg button{min-width:0;white-space:normal}
+ .keyScope span{flex-basis:100%}
+}
+@media(max-width:540px){body:has(.top.intlTop),body:has(.top.localTop){--bar:52px}.top.intlTop .geo select{max-width:34vw}.top .global .seg{flex:1 1 auto}}
+@media print{nav.projects,header.top{background:white;box-shadow:none}.projects button[aria-pressed=true]{color:var(--ink);background:white}.card,.panel,.keyJumps{box-shadow:none}.chartPick select{border:0;padding:0;min-height:20px;appearance:none}}
+.summaryTop .geo small{font-size:10px;letter-spacing:.035em;text-transform:none}
+.summaryTop .geo select{font-size:14px}
+.keyCard .keyTitle{margin-top:1px}
+@media(max-width:540px){.top.intlTop.summaryTop .geo select{font-size:11.5px}.keyCard .keyInfo{max-width:calc(100% - 67px)}}
+
+</style><style>body.loadingDashboard header,body.loadingDashboard nav.projects,body.loadingDashboard .foot{pointer-events:none;opacity:.65}body.loadingDashboard .layout{display:block}body.loadingDashboard aside{display:none}</style></head>
 <body class="loadingDashboard">
-<nav class="projects" aria-label="Research projects"><strong>Business ownership</strong><div><button id="projTransfers" onclick="switchProject(false)">Business transfers</button><button id="projMultiple" onclick="switchProject(true)">Multiple &amp; serial ownership</button></div><span id="paperName"></span></nav>
-<header id="header" class="top"><label class="brand geo"><span><small>Country</small><select aria-label="Country" id="country" onchange="switchCountry(this.value)"><option value="no">Norway</option><option value="fr">France</option><option value="us">United States</option><option value="cz">Czechia</option><option value="uk">United Kingdom</option><option value="ee">Estonia</option><option value="lv">Latvia</option><option value="sk">Slovakia</option><option value="at">Austria</option><option value="be">Belgium</option><option value="dk">Denmark</option><option value="fi">Finland</option><option value="de">Germany</option><option value="it">Italy</option><option value="es">Spain</option></select></span></label><div class="localname"><b id="region">Norway</b> · Business ownership</div><div class="countrycompare"><button onclick="jumpProject()">International comparison ↗</button></div>
+<nav class="projects" aria-label="Research projects"><strong><b>Atlas</b> Business ownership</strong><div><button id="projTransfers" onclick="switchProject(false)">Business transfers</button><button id="projMultiple" onclick="switchProject(true)">Multiple &amp; serial ownership</button></div><span id="paperName"></span></nav>
+<header id="header" class="top"><label class="brand geo"><span><small id="countryPages">Country</small><select aria-label="Country" id="country" onchange="switchCountry(this.value)"><option id="keyPlaceholder" value="" disabled hidden>Country pages</option><option value="no">Norway</option><option value="fr">France</option><option value="us">United States</option><option value="cz">Czechia</option><option value="uk">United Kingdom</option><option value="ee">Estonia</option><option value="lv">Latvia</option><option value="sk">Slovakia</option><option value="at">Austria</option><option value="be">Belgium</option><option value="dk">Denmark</option><option value="fi">Finland</option><option value="de">Germany</option><option value="it">Italy</option><option value="es">Spain</option></select></span></label><div class="localname"><b id="region">Norway</b> · Business ownership</div><div class="countrycompare"><button onclick="jumpProject()">International comparison ↗</button></div>
 <div class="global"><label>Fixed assets <select aria-label="Minimum fixed assets" id="cut" onchange="changeSample()"><option value="">Any amount or missing</option><option value="100">Over NOK 100</option><option value="100000">Over NOK 100,000</option></select></label><label>Employees <select aria-label="Employee filter on 1 December 2026" id="emp" onchange="changeSample()"><option value="">All firms</option><option value="Emp">At least 1 · Dec 2026</option></select></label><div role="group" aria-label="Norwegian holding company filter" class="seg"><button id="all" onclick="filter('all')" aria-pressed="true">With holdings</button><button id="ex" onclick="filter('ex')" aria-pressed="false">Without holdings</button></div></div></header>
 <div class="layout"><aside id="sidebar" aria-label="Research topics"></aside><main><div id="screen"><div class="intro" role="status"><h1>Business ownership</h1><p id="starting">Loading the figures and data for 15 countries…</p><noscript>Enable JavaScript to explore the dashboard.</noscript></div></div><footer class="foot"><p id="scopeNote"></p><div id="refs"><p>Sources &nbsp; <a href="https://www.skatteetaten.no/deling/aksjonarregisteret/" target="_blank" rel="noopener">Skatteetaten</a> &nbsp; · &nbsp; <a href="https://github.com/sondreskarsten/regnskapsregisteret-dataset/releases/tag/data-2026-12" target="_blank" rel="noopener">Brønnøysundregistrene via the December 2026 mirror</a> &nbsp; · &nbsp; <a href="#coverage">Samples and methods</a></p>
 <p>Inneholder data under <a href="https://data.norge.no/nlod/no/2.0">Norsk lisens for offentlige data (NLOD) 2.0</a> tilgjengeliggjort av Brønnøysundregistrene.</p></div></footer><section id="plotSelection" tabindex="-1" aria-labelledby="plotListTitle" hidden></section></main></div>
@@ -221,5 +331,5 @@ aside,.top.localTop+.layout aside,.top.intlTop+.layout aside{top:calc(var(--bar)
 <script defer src="wealthPanels.js?v=8f5361b1d210" onerror="loadFailed()"></script>
 <script defer src="studyMoves.js?v=b067e720c7d3" onerror="loadFailed()"></script>
 <script defer src="ownerWindows.js?v=c8e71f42489e" onerror="loadFailed()"></script>
-<script defer src="dashboard.js?v=a98cf351e576" onerror="loadFailed()"></script>
+<script defer src="dashboard.js?v=bfa13054503d" onerror="loadFailed()"></script>
 </body></html>
