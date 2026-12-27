@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Explore business transfers, owner age, family succession, multiple ownership and business wealth across fifteen countries."><title>Entrepreneurship Lab · Business transfers &amp; Scaling by Multiplying</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Explore business transfers, owner age, family succession, multiple ownership and business wealth across national sources and international samples."><title>Entrepreneurship Lab · Business transfers &amp; Scaling by Multiplying</title>
 <style>
 :root{--nav:#0b1020;--ink:#27304a;--muted:#56617e;--teal:#b80849;--sea:#fde7ef;--rust:#ad431e;--edge:#d8deea;--bg:#f4f6fb;--serif:Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif}
 *{box-sizing:border-box}
@@ -441,7 +441,34 @@ select option{background:white;color:var(--ink)}
 .spotPick label:has(select[id="M9206-sample"]){flex-basis:208px}
 .spotPick label:has(select[id$="-year"]){flex-basis:158px}
 #screen .keyScope .paperRef{color:#942f57;text-decoration:underline}
-</style><style>body.loadingDashboard header,body.loadingDashboard nav.projects,body.loadingDashboard .foot{pointer-events:none;opacity:.65}body.loadingDashboard .layout{display:block}body.loadingDashboard aside{display:none}</style></head>
+</style><style>body.loadingDashboard header,body.loadingDashboard nav.projects,body.loadingDashboard .foot{pointer-events:none;opacity:.65}body.loadingDashboard .layout{display:block}body.loadingDashboard aside{display:none}</style><style>
+#header.marketActive .countryPicker,#header.marketActive~.layout #sidebar .navfoot{display:none}
+#header.marketActive .comparisonButton{margin-left:auto}
+.reviewNav,.reviewTabs,.reviewLinks,.reviewSelect,.reviewNav label,.reviewNav form{display:flex;align-items:center;flex-wrap:wrap;gap:7px 13px}
+.reviewNav,.reviewSelect,.reviewTabs,.reviewLinks,.reviewPool,#reviewStatus{font-size:13px;color:var(--muted);line-height:1.45}
+.reviewNav{padding-bottom:12px;border-bottom:1px solid var(--edge);gap:8px 18px;margin-bottom:12px}
+.reviewNav form{margin-left:auto;gap:5px}
+.reviewNav input,.reviewNav select,.reviewSelect select{color:var(--ink);background:white;border:1px solid #cbd3df;border-radius:5px;min-width:0;max-width:100%;width:auto;min-height:34px;font:inherit;padding:6px 10px}
+.reviewNav select,.reviewSelect select{appearance:auto;padding-right:8px;background-image:none}
+.reviewNav input{width:78px}
+.reviewSelect{margin:2px 0 8px;gap:5px 10px}
+.reviewSelect select{flex:1 1 175px;width:100%;text-overflow:ellipsis}
+.reviewNav label{gap:8px;font-weight:600;min-width:0}
+.reviewNav button,.reviewTabs a,.reviewTabs button{border:1px solid var(--edge);border-radius:5px;background:#fff;padding:6px 10px;color:var(--ink);text-decoration:none;font:inherit;cursor:pointer}
+.reviewTabs [aria-pressed=true],.reviewTabs [aria-current=page],.reviewNav button{color:white;background:var(--ink);border-color:var(--ink)}
+.reviewTabs{gap:6px;margin:8px 0 12px}
+.reviewLinks{margin:5px 0 14px;gap:4px 15px}
+.reviewKicker{color:#9f1748;font-weight:700;font-size:11px;letter-spacing:.07em;text-transform:uppercase;margin-top:14px}
+.reviewNav a,.reviewLinks a,.reviewLinks button{color:#056672;text-decoration:underline;text-underline-offset:3px;border:none;background:none;padding:0;font:inherit;cursor:pointer}
+.reviewNav a:hover,.reviewLinks a:hover,.reviewLinks button:hover{color:var(--teal)}
+.reviewPool{margin:9px 0 10px;border:1px solid var(--edge);background:white;border-radius:6px}
+.reviewPool summary{cursor:pointer;font-weight:600;padding:10px 12px;color:var(--ink)}
+.reviewPool>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));padding:3px 12px 12px;gap:5px 10px}
+.reviewPool label{display:flex;align-items:center;gap:6px}.reviewPool input{accent-color:#9f1748}.reviewPool label:has(input:disabled:not(:checked)){color:#667088}
+#reviewStatus:not(:empty){margin-bottom:6px;color:var(--teal)}
+@media(max-width:680px){.reviewNav label{flex:1 1 220px}.reviewNav label select{flex:1;min-width:0}.reviewNav form{margin-left:0}.reviewNav{gap:8px 12px}.reviewLinks{font-size:12px}}
+@media print{.reviewNav,.reviewPool,.reviewTabs,.reviewLinks,.reviewSelect,#reviewStatus{display:none}}
+</style></head>
 <body class="loadingDashboard">
 <header id="header" class="mast">
 <button class="topicsButton navButton" id="openTopics" aria-controls="sidebar" aria-expanded="false" aria-label="Research topics" title="Research topics" onclick="toggleNav('topics')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
@@ -469,7 +496,7 @@ select option{background:white;color:var(--ink)}
 <div class="filterActions"><button onclick="clearSample()">Reset filters</button><button onclick="closeNav(true)">Done</button></div>
 </section>
 </header>
-<div class="layout"><aside id="sidebar" aria-label="Research topics"></aside><main><div id="screen"><div class="intro" role="status"><h1>Business ownership</h1><p id="starting">Loading the figures and data for 15 countries…</p><noscript>Enable JavaScript to explore the dashboard.</noscript></div></div><footer class="foot"><p id="scopeNote"></p><div id="refs"><p>Sources &nbsp; <a href="https://www.skatteetaten.no/deling/aksjonarregisteret/" target="_blank" rel="noopener">Skatteetaten</a> &nbsp; · &nbsp; <a href="https://github.com/sondreskarsten/regnskapsregisteret-dataset/releases/tag/data-2026-12" target="_blank" rel="noopener">Brønnøysundregistrene via the December 2026 mirror</a> &nbsp; · &nbsp; <a href="#coverage">Samples and methods</a></p>
+<div class="layout"><aside id="sidebar" aria-label="Research topics"></aside><main><div id="screen"><div class="intro" role="status"><h1>Business ownership</h1><p id="starting">Loading the figures and data…</p><noscript>Enable JavaScript to explore the dashboard.</noscript></div></div><footer class="foot"><p id="scopeNote"></p><div id="refs"><p>Sources &nbsp; <a href="https://www.skatteetaten.no/deling/aksjonarregisteret/" target="_blank" rel="noopener">Skatteetaten</a> &nbsp; · &nbsp; <a href="https://github.com/sondreskarsten/regnskapsregisteret-dataset/releases/tag/data-2026-12" target="_blank" rel="noopener">Brønnøysundregistrene via the December 2026 mirror</a> &nbsp; · &nbsp; <a href="#coverage">Samples and methods</a></p>
 <p>Inneholder data under <a href="https://data.norge.no/nlod/no/2.0">Norsk lisens for offentlige data (NLOD) 2.0</a> tilgjengeliggjort av Brønnøysundregistrene.</p></div></footer><section id="plotSelection" tabindex="-1" aria-labelledby="plotListTitle" hidden></section></main></div>
 <dialog id="zoom" aria-labelledby="zoomTitle" aria-describedby="zoomFinding"><div><h3 id="zoomTitle"></h3><button class="action" onclick="document.getElementById('zoom').close()">Close ×</button></div><p class="finding" id="zoomFinding"></p><img id="zoomImg" alt=""></dialog>
 <script>function loadFailed(){const p=document.getElementById('starting');if(p)p.innerHTML='The figures could not load. <a href="./">Retry</a>'}</script>
@@ -480,4 +507,6 @@ select option{background:white;color:var(--ink)}
 <script defer src="studyMoves.js?v=b067e720c7d3" onerror="loadFailed()"></script>
 <script defer src="ownerWindows.js?v=c8e71f42489e" onerror="loadFailed()"></script>
 <script defer src="dashboard.js?v=eb59752cf90d" onerror="loadFailed()"></script>
+<script defer src="marketData.js?v=2224ca789fdd" onerror="loadFailed()"></script>
+<script defer src="markets.js?v=6c10e168810c" onerror="loadFailed()"></script>
 </body></html>
