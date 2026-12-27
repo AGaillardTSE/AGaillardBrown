@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="description" content="Explore business transfers, owner age, family succession, multiple ownership and business wealth across national sources and international samples."><title>Entrepreneurship Lab · Business transfers &amp; Scaling by Multiplying</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CiAgPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNyIgZmlsbD0iIzBiMTAyMCIvPgogIDxwYXRoIGQ9Ik0zIDI3VjE1bDctNHYxNnoiIGZpbGw9IiMyYmM0Y2IiLz4KICA8cGF0aCBkPSJNMTIgMjdWOWw4LTV2MjN6IiBmaWxsPSIjZjUzNzc2Ii8+CiAgPHBhdGggZD0iTTIyIDI3VjEzbDcgNHYxMHoiIGZpbGw9IiNmNmY4ZmYiLz4KICA8cGF0aCBkPSJNMTUgMjd2LTZoMnY2eiIgZmlsbD0iIzBiMTAyMCIvPgo8L3N2Zz4K"><meta name="description" content="Explore business transfers, owner age, family succession, multiple ownership and business wealth across national sources and international samples."><title>Entrepreneurship Lab · Business transfers &amp; Scaling by Multiplying</title>
 <style>
 :root{--nav:#0b1020;--ink:#27304a;--muted:#56617e;--teal:#b80849;--sea:#fde7ef;--rust:#ad431e;--edge:#d8deea;--bg:#f4f6fb;--serif:Palatino,"Palatino Linotype","Book Antiqua",Georgia,serif}
 *{box-sizing:border-box}
@@ -370,7 +370,12 @@ select option{background:white;color:var(--ink)}
 .layout{max-width:var(--site)}
 #header{padding-inline:max(0px,calc((100% - var(--site))/2)) max(var(--inset),calc((100% - var(--site))/2 + var(--inset)))}
 .labLogo{color:white;display:flex;align-items:baseline;gap:7px;flex:none;font:500 clamp(18px,1.5vw,23px)/1.2 Georgia,serif;text-decoration:none;padding-left:23px;width:calc(var(--rail) + var(--inset) - 10px);letter-spacing:-.5px}
-.labLogo b{font-weight:700;color:#ef2d68}
+.labLogo{align-items:center}
+.labLogo img{flex:none;display:block}
+.spotPick label:has(select[id^="M9204-"]){flex:1 1 122px}
+.spotPick label:has(#M9204-label),.spotPick label:has(#M9204-country){flex-basis:160px}
+@media(max-width:440px){.labLogo img{width:24px;height:24px}}
+
 .keyJumps button{padding:4px 10px;min-width:80px}
 .detailIndex{border:1px solid #d8deea;border-radius:10px;background:#edf8fa;padding:20px;color:var(--ink);align-self:start}
 .detailIndex h3{font:600 21px var(--serif)}
@@ -441,6 +446,9 @@ select option{background:white;color:var(--ink)}
 .spotPick label:has(select[id="M9206-sample"]){flex-basis:208px}
 .spotPick label:has(select[id$="-year"]){flex-basis:158px}
 #screen .keyScope .paperRef{color:#942f57;text-decoration:underline}
+</style><style>
+.chartPick label:has(#T0008-basis),.chartPick label:has(#T0008-euCountry),.spotPick label:has(#T9202-co),.spotPick label:has(#T9203-co){flex-basis:215px}
+.chartPick label:has(#T0009-SBOMetric),.chartPick label:has(#T0008-nation),.chartPick label:has(#T0009-entryWindow),.chartPick label:has(#T0008-euAge){flex-basis:174px}
 </style><style>body.loadingDashboard header,body.loadingDashboard nav.projects,body.loadingDashboard .foot{pointer-events:none;opacity:.65}body.loadingDashboard .layout{display:block}body.loadingDashboard aside{display:none}</style><style>
 #header.marketActive .countryPicker,#header.marketActive~.layout #sidebar .navfoot{display:none}
 #header.marketActive .comparisonButton{margin-left:auto}
@@ -472,7 +480,7 @@ select option{background:white;color:var(--ink)}
 <body class="loadingDashboard">
 <header id="header" class="mast">
 <button class="topicsButton navButton" id="openTopics" aria-controls="sidebar" aria-expanded="false" aria-label="Research topics" title="Research topics" onclick="toggleNav('topics')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
-<a class="labLogo" href="#transferResults" aria-label="Entrepreneurship Lab · Key results" title="Entrepreneurship Lab"><b>Lab</b><span>Entrepreneurship</span></a>
+<a class="labLogo" href="#transferResults" aria-label="Entrepreneurship Lab · Key results" title="Entrepreneurship Lab"><img width="30" height="30" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CiAgPHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNyIgZmlsbD0iIzBiMTAyMCIvPgogIDxwYXRoIGQ9Ik0zIDI3VjE1bDctNHYxNnoiIGZpbGw9IiMyYmM0Y2IiLz4KICA8cGF0aCBkPSJNMTIgMjdWOWw4LTV2MjN6IiBmaWxsPSIjZjUzNzc2Ii8+CiAgPHBhdGggZD0iTTIyIDI3VjEzbDcgNHYxMHoiIGZpbGw9IiNmNmY4ZmYiLz4KICA8cGF0aCBkPSJNMTUgMjd2LTZoMnY2eiIgZmlsbD0iIzBiMTAyMCIvPgo8L3N2Zz4K" alt=""><span>Entrepreneurship</span></a>
 <nav class="projectTabs" aria-label="Research projects">
 <button id="projTransfers" aria-label="Business transfers" onclick="switchProject(false)"><span class="longTitle">Business transfers</span><span class="shortTitle">Transfers</span></button>
 <button id="projMultiple" aria-label="Multiple and serial ownership" title="Scaling by Multiplying" onclick="switchProject(true)"><span class="longTitle">Multiple &amp; serial ownership</span><span class="shortTitle">Ownership</span></button>
@@ -506,7 +514,7 @@ select option{background:white;color:var(--ink)}
 <script defer src="wealthPanels.js?v=8f5361b1d210" onerror="loadFailed()"></script>
 <script defer src="studyMoves.js?v=b067e720c7d3" onerror="loadFailed()"></script>
 <script defer src="ownerWindows.js?v=c8e71f42489e" onerror="loadFailed()"></script>
-<script defer src="dashboard.js?v=eb59752cf90d" onerror="loadFailed()"></script>
+<script defer src="dashboard.js?v=946fc504b96c" onerror="loadFailed()"></script>
 <script defer src="marketData.js?v=2224ca789fdd" onerror="loadFailed()"></script>
 <script defer src="markets.js?v=6c10e168810c" onerror="loadFailed()"></script>
 </body></html>
